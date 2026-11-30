@@ -21,10 +21,12 @@ const MagCatalog = (() => {
     ["coton", "Coton pour bébé", "Bébé", 270],
   ].map(([id, name, category, price]) => ({ id: "local:" + id, code: "", name, category, price, source: "local" }));
   // Individually verified product identifiers, independent of online APIs.
-  // Source: VIDAL, Dexyane gel nettoyant surgras, presentation list.
+  // Sources: manufacturer and VIDAL presentation lists (see architecture).
   const referenceProducts = [
     ["3282770053029", "Ducray Dexyane – Gel nettoyant surgras 400 ml", 1090],
     ["3282770113556", "Ducray Dexyane – Gel nettoyant surgras 100 ml", 490],
+    ["3282770142280", "Avène Tolérance – Lotion nettoyante gélifiée 200 ml", 1290],
+    ["3282770142273", "Avène Tolérance – Lotion nettoyante gélifiée 400 ml", 1890],
   ].map(([code, name, price]) => ({ id: code, code, name, category: "Soins du corps", price, source: "local" }));
   const referenceAliases = new Map([["3401528546631", "3282770053029"]]);
   function normalize(code) {
@@ -34,6 +36,10 @@ const MagCatalog = (() => {
   }
   function isMedicineCode(code) { return /^3400\d{9}$/.test(code); }
   function validCode(code) { return /^\d{4,14}$/.test(code); }
+  function searchProductUrl(code) {
+    const normalized = normalize(code);
+    return validCode(normalized) ? "https://www.google.com/search?q=" + encodeURIComponent(normalized + " parapharmacie") : null;
+  }
   function validProduct(p) {
     return p && typeof p.id === "string" && typeof p.code === "string" &&
       typeof p.name === "string" && p.name.trim() && p.name.length <= 150 &&
@@ -85,6 +91,6 @@ const MagCatalog = (() => {
     let hash = 0; for (const ch of String(code)) hash = (Math.imul(hash, 31) + ch.charCodeAt(0)) >>> 0;
     return min + 5 * (hash % (1 + Math.floor((max - min) / 5)));
   }
-  return { key, categories, normalize, isMedicineCode, validCode, validProduct, create, estimate };
+  return { key, categories, normalize, isMedicineCode, validCode, searchProductUrl, validProduct, create, estimate };
 })();
 if (typeof module !== "undefined") module.exports = MagCatalog;

@@ -212,12 +212,21 @@
     $("dialog-message").textContent=message;
     $("product-code").value=product?.code??code;
     $("product-code").readOnly=Boolean(product||code);
+    updateProductSearch();
     $("product-name").value=product?.name??"";
     $("product-category").value=product?.category??(K.isMedicineCode(code)?"Médicaments":"Autre");
     $("product-price").value=((product?.price??K.estimate(code||"local",K.isMedicineCode(code)?"Médicaments":"Autre"))/100).toFixed(2).replace(".",",");
     $("product-error").textContent="";$("save-product").textContent=add?"Enregistrer et ajouter":"Enregistrer";
     $("product-dialog").showModal();render();
   }
+  function updateProductSearch() {
+    const link = $("product-web-search");
+    const url = editProduct ? null : K.searchProductUrl($("product-code").value);
+    link.hidden = !url;
+    if (url) link.href = url;
+    else link.removeAttribute("href");
+  }
+  $("product-code").addEventListener("input", updateProductSearch);
   $("product-category").onchange=()=>{
     if(!editProduct)$("product-price").value=(K.estimate($("product-code").value||$("product-name").value,$("product-category").value)/100).toFixed(2).replace(".",",");
   };

@@ -126,6 +126,7 @@
 .mag-dialog form { display: grid; gap: 10px; }
 .mag-dialog label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
 .mag-dialog p { margin: 0; font-size: 13px; }
+.mag-product-web-search { display: block; color: #167447; border: 1px solid #b9d1c0; padding: 8px; border-radius: 6px; font-size: 13px; text-align: center; }
 .mag-dialog #product-error { color: #a52a2a; }
 .mag-dialog-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .mag-dialog-actions button:last-child { background: #078847; }

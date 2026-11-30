@@ -237,3 +237,18 @@ test("MAG universal lookup uses returned product type instead of assuming beauty
   assert.equal(result.product.category,"Boissons");
   assert.equal(calls,1);
 });
+
+test("MAG identifies both verified Avène Tolérance sizes offline", () => {
+  const cat=K.create({getItem:()=>null,setItem(){}});
+  for (const [code,size] of [["3282770142280","200 ml"],["3282770142273","400 ml"]]) {
+    const product=cat.get(code);
+    assert.equal(B.checksum(code),true);
+    assert.ok(product.name.includes("Avène Tolérance"));
+    assert.ok(product.name.includes(size));
+    assert.equal(product.category,"Soins du corps");
+    assert.equal(K.validProduct(product),true);
+  }
+  assert.equal(K.searchProductUrl("3282770142280"),"https://www.google.com/search?q=3282770142280%20parapharmacie");
+  assert.equal(K.searchProductUrl("https://example.com"),null);
+  assert.equal(K.searchProductUrl(""),null);
+});

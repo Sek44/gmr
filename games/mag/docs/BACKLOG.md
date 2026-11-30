@@ -1,6 +1,6 @@
 # MAG — Backlog
 
-**Dernier identifiant attribué : MAG10.**
+**Dernier identifiant attribué : MAG11.**
 
 Objectif : simuler une caisse de magasin tactile avec de vrais articles et de la monnaie fictive ou réelle utilisée pour jouer. Interface en français, en euros, sans paiement réel.
 
@@ -11,6 +11,8 @@ Objectif : simuler une caisse de magasin tactile avec de vrais articles et de la
 - [ ] **MAG6 — Validation GMR.** L'icône, le catalogue, les services communs et le crédit sont intégrés. Vérifier sur appareil le plein écran, le tactile, les orientations, le blocage du crédit, la sauvegarde et la reprise ; exécuter la suite de tests complète.
 
 - [ ] **MAG10 — Codes de médicaments français.** La lecture native GS1 DataMatrix, le secours ZXing versionné, l’extraction CIP13 et la recherche via API Médicaments FR (BDPM) sont intégrés. Valider sur boîtes réelles, sur Brave et sur anciens appareils ; remplacer le CDN par un bundle local et étudier un index BDPM statique hors ligne. Préserver les tarifs fictifs éditables et la TVA de simulation. Ne pas effectuer de vérification ou de dispensation réelle.
+
+- [ ] **MAG11 — Couverture parapharmacie.** Évaluer les données ouvertes [Nudger GTIN](https://nudger.fr/opendata/gtin) (ODbL), notamment la couverture des produits français de soin, puis étudier un index statique par préfixe et une importation reproductible avec attribution/licence. Comparer les sources professionnelles EAN/ACL et leurs conditions d’accès avant intégration. Ne pas exposer de clé API dans la page publique.
 
 ## Évolutions après la première version
 

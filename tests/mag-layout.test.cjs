@@ -29,3 +29,8 @@ test("MAG plays scanner beep before lookup and never on catalogue insertion", ()
   const add=js.match(/function addProduct\(p\) \{([\s\S]*?)\n  \}/)[1];
   assert.doesNotMatch(add,/beep\(/);
 });
+
+test("MAG offers a user-initiated external lookup on unknown product registration", () => {
+  assert.match(html,/id="product-web-search"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*hidden/);
+  assert.match(js,/K\.searchProductUrl\(\$\("product-code"\)\.value\)/);
+});
