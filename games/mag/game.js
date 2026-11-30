@@ -193,6 +193,7 @@
       }catch{openProduct({code,add:true,message:"Vérifie les informations de cet article."});}
     }else{
       const message=result.kind==="missing"?"Article inconnu : enregistre-le dans ton magasin.":result.kind==="limited"?"Limite de recherches atteinte. Saisis l’article manuellement.":"Recherche indisponible. Saisis l’article manuellement.";
+      $("last-product").textContent = "Code lu : " + code + " · " + (result.kind === "missing" ? "Produit inconnu" : "Recherche indisponible");
       openProduct({code,add:true,message});
     }
     render();syncCamera();

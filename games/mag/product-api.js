@@ -34,17 +34,21 @@ const MagProductApi = (() => {
     return null;
   }
   function create(fetcher=fetch, clock=()=>Date.now(), catalogue=MagCatalog) {
-    const inFlight=new Map(), cache=new Map(), calls=[];
+    const inFlight=new Map(), cache=new Map(), calls=new Map();
+    function reserve(provider) {
+      const now=clock(), history=calls.get(provider)||[];
+      while(history.length && now-history[0]>=60000) history.shift();
+      if(history.length>=12) return false;
+      history.push(now); calls.set(provider,history); return true;
+    }
     async function request(code,source,base) {
-      const now=clock();
-      while(calls.length&&now-calls[0]>=60000)calls.shift();
-      // Conservative combined limit across external lookup services.
-      if(calls.length>=12)return {kind:"limited"};
-      calls.push(now);
+      if(!reserve(source))return {kind:"limited"};
       const ctrl=new AbortController(), timeout=setTimeout(()=>ctrl.abort(),4500);
       try {
         const url=new URL("/api/v2/product/"+encodeURIComponent(code)+".json",base);
-        url.searchParams.set("fields","product_name_fr,product_name,brands,quantity,categories,categories_tags");
+        url.searchParams.set("fields","product_name_fr,product_name,generic_name_fr,generic_name,brands,quantity,categories,categories_tags,product_type");
+        url.searchParams.set("lc","fr");
+        if (source === "obf") url.searchParams.set("product_type","all");
         // Browsers may drop custom User-Agent; app_name/version provide additional identification.
         url.searchParams.set("app_name","GMR-MAG");
         url.searchParams.set("app_version","1.0");
@@ -53,24 +57,32 @@ const MagProductApi = (() => {
         if(!response.ok)return {kind:"unavailable"};
         const data=await response.json(),p=data.product;
         if(data.status===0||!p)return {kind:"missing"};
-        const name=String(p.product_name_fr||p.product_name||"").trim();
+        const name=String(p.product_name_fr||p.product_name||p.generic_name_fr||p.generic_name||"").trim();
         if(!name)return {kind:"missing"};
-        const classified = category(p, source);
-        const cat = source === "opf" && classified === "Épicerie" ? "Autre" : classified;
-        const brand = source === "obf" ? String(p.brands || "").split(",")[0].trim() : "";
+        // The universal query may redirect to another Product Opener server.
+        const typeSources = {beauty:"obf",food:"off",product:"opf"};
+        const hostSources = {"world.openbeautyfacts.org":"obf","world.openfoodfacts.org":"off","world.openproductsfacts.org":"opf"};
+        if (p.product_type === "petfood") return {kind:"missing"};
+        let actualSource = typeSources[p.product_type] || source;
+        if (!typeSources[p.product_type] && response.url) {
+          const host = new URL(response.url).hostname;
+          if (host === "world.openpetfoodfacts.org") return {kind:"missing"};
+          actualSource = hostSources[host] || actualSource;
+        }
+        const classified = category(p, actualSource);
+        const cat = actualSource === "opf" && classified === "Épicerie" ? "Autre" : classified;
+        const brand = actualSource === "obf" ? String(p.brands || "").split(",")[0].trim() : "";
         const prefix = brand && !name.toLocaleLowerCase("fr").includes(brand.toLocaleLowerCase("fr")) ? brand : "";
         const quantity = String(p.quantity || "").trim();
         const suffix = quantity && !name.toLocaleLowerCase("fr").includes(quantity.toLocaleLowerCase("fr")) ? quantity : "";
         const full = [prefix, name, suffix].filter(Boolean).join(" ").slice(0, 150);
-        return {kind:"found",product:{id:code,code,name:full,category:cat,price:catalogue.estimate(code,cat),source}};
+        return {kind:"found",product:{id:code,code,name:full,category:cat,price:catalogue.estimate(code,cat),source:actualSource}};
       } catch { return {kind:"unavailable"}; }
       finally {clearTimeout(timeout);}
     }
     async function requestMedicine(code) {
       const now = clock();
-      while (calls.length && now - calls[0] >= 60000) calls.shift();
-      if (calls.length >= 12) return {kind:"limited"};
-      calls.push(now);
+      if (!reserve("bdpm")) return {kind:"limited"};
       const ctrl = new AbortController(), timeout = setTimeout(() => ctrl.abort(), 4500);
       try {
         const url = new URL("https://medicaments-api.giygas.dev/v1/medicaments");
@@ -94,17 +106,18 @@ const MagProductApi = (() => {
         if (result.kind === "found") cache.set(code,result);
         return result;
       }
-      let unavailable = false;
+      let unavailable = false, limited = false;
       for (const endpoint of endpoints) {
         const result = await request(code, ...endpoint);
         if (result.kind === "found") {
           cache.set(code, result);
           return result;
         }
-        if (result.kind === "limited") return result;
+        if (result.kind === "limited") limited = true;
         if (result.kind === "unavailable") unavailable = true;
       }
       // A failed provider is not evidence that the product is absent.
+      if (limited) return {kind:"limited"};
       if (unavailable) return {kind:"unavailable"};
       const missing = {kind:"missing"};
       cache.set(code, missing);

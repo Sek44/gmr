@@ -194,3 +194,46 @@ test("MAG sends CIP13 only to medicine API and categorizes beauty without food d
   assert.equal(API.category({product_name_fr:"Shampooing"},"obf"),"Hygiène");
   assert.equal(API.category({product_name_fr:"Dentifrice"},"obf"),"Dentaire");
 });
+
+test("MAG recognizes the verified Dexyane EAN and ACL without a network request", () => {
+  const cat=K.create({getItem:()=>null,setItem(){}});
+  const p=cat.get("3282770053029");
+  assert.ok(p.name.includes("Ducray Dexyane"));
+  assert.ok(p.name.includes("400 ml"));
+  assert.equal(cat.get("3401528546631").id,p.id);
+  assert.ok(cat.get("3282770113556").name.includes("100 ml"));
+  assert.equal(cat.search("3401528546631")[0].id,p.id);
+  assert.equal(B.checksum(p.code),true);
+});
+
+test("MAG preserves user-edited reference product price", () => {
+  const map=new Map(),storage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
+  const cat=K.create(storage);
+  const p=cat.get("3282770053029");
+  cat.put({...p,price:999});
+  assert.equal(K.create(storage).get("3401528546631").price,999);
+});
+
+test("MAG detects a vertically oriented EAN-13 in an image", () => {
+  const code="3282770053029", L=["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"];
+  const R=L.map(s=>s.replace(/[01]/g,c=>c==="0"?"1":"0")), G=R.map(s=>[...s].reverse().join(""));
+  const parity="LLGGGL";
+  const bits="0000000000"+"101"+[...code.slice(1,7)].map((d,i)=>(parity[i]==="G"?G:L)[Number(d)]).join("")+"01010"+[...code.slice(7)].map(d=>R[Number(d)]).join("")+"101"+"0000000000";
+  const row=Uint8Array.from([...bits].flatMap(c=>Array(3).fill(c==="1"?30:230)));
+  const width=80,height=row.length,data=new Uint8ClampedArray(width*height*4);
+  for(let y=0;y<height;y++)for(let x=0;x<width;x++){const i=(y*width+x)*4;data[i]=data[i+1]=data[i+2]=row[y];data[i+3]=255;}
+  assert.equal(B.decodeImage({width,height,data}),code);
+});
+
+test("MAG universal lookup uses returned product type instead of assuming beauty", async () => {
+  let calls=0;
+  const api=API.create(async url=>{
+    calls++;
+    assert.equal(new URL(url).searchParams.get("product_type"),"all");
+    return {ok:true,status:200,json:async()=>({status:1,product:{product_type:"food",product_name_fr:"Jus de pomme"}})};
+  },()=>1000,K);
+  const result=await api.lookup("4006381333931");
+  assert.equal(result.product.source,"off");
+  assert.equal(result.product.category,"Boissons");
+  assert.equal(calls,1);
+});

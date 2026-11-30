@@ -20,6 +20,13 @@ const MagCatalog = (() => {
     ["thermometre", "Thermomètre", "Accessoires", 890],
     ["coton", "Coton pour bébé", "Bébé", 270],
   ].map(([id, name, category, price]) => ({ id: "local:" + id, code: "", name, category, price, source: "local" }));
+  // Individually verified product identifiers, independent of online APIs.
+  // Source: VIDAL, Dexyane gel nettoyant surgras, presentation list.
+  const referenceProducts = [
+    ["3282770053029", "Ducray Dexyane – Gel nettoyant surgras 400 ml", 1090],
+    ["3282770113556", "Ducray Dexyane – Gel nettoyant surgras 100 ml", 490],
+  ].map(([code, name, price]) => ({ id: code, code, name, category: "Soins du corps", price, source: "local" }));
+  const referenceAliases = new Map([["3401528546631", "3282770053029"]]);
   function normalize(code) {
     const s = String(code ?? "").trim();
     // EAN-13 starting with 0 is equivalent to UPC-A.
@@ -36,7 +43,7 @@ const MagCatalog = (() => {
       ["local", "obf", "off", "opf", "bdpm"].includes(p.source);
   }
   function create(storage) {
-    let products = new Map(defaults.map(p => [p.id, { ...p }]));
+    let products = new Map([...defaults, ...referenceProducts].map(p => [p.id, { ...p }]));
     let error = false;
     try {
       const data = JSON.parse(storage.getItem(key) || "null");
@@ -61,10 +68,13 @@ const MagCatalog = (() => {
       products.set(p.id, { ...p });
       return save();
     }
-    function get(code) { return products.get(normalize(code)) || null; }
+    function get(code) {
+      const normalized = normalize(code);
+      return products.get(normalized) || products.get(referenceAliases.get(normalized)) || null;
+    }
     function search(query = "") {
       const q = query.trim().toLocaleLowerCase("fr");
-      return [...products.values()].filter(p => (p.name + " " + p.code + " " + p.category).toLocaleLowerCase("fr").includes(q));
+      return [...products.values()].filter(p => (p.name + " " + p.code + " " + p.category).toLocaleLowerCase("fr").includes(q) || referenceAliases.get(q) === p.id);
     }
     return { get, search, put, save, defaults: defaults.map(p => p.id), get storageError() { return error; } };
   }

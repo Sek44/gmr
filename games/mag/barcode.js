@@ -76,12 +76,26 @@ const MagBarcode = (() => {
   function decodeImage(image) {
     const {width, height, data} = image;
     const candidates = new Map();
-    for (const ratio of [0.5,0.35,0.65,0.2,0.8]) {
-      const y = Math.min(height-1, Math.floor(height*ratio));
-      const row = new Uint8Array(width);
-      for (let x=0;x<width;x++) { const i=(y*width+x)*4; row[x]=(data[i]*77+data[i+1]*150+data[i+2]*29)>>8; }
-      const code=decodeLine(row);
-      if (code) { const count=(candidates.get(code)||0)+1; if(count>=2)return code; candidates.set(code,count); }
+    if (!width || !height || !data) return null;
+    // Scan along both axes. Bottles often have a barcode rotated 90 degrees.
+    for (const vertical of [false, true]) {
+      const length = vertical ? height : width;
+      const cross = vertical ? width : height;
+      if (length < 80) continue;
+      const row = new Uint8Array(length);
+      for (const ratio of [0.5,0.35,0.65,0.2,0.8,0.1,0.9]) {
+        const fixed = Math.min(cross-1, Math.floor(cross*ratio));
+        for (let j=0;j<length;j++) {
+          const i = (vertical ? j*width+fixed : fixed*width+j)*4;
+          row[j] = (data[i]*77+data[i+1]*150+data[i+2]*29)>>8;
+        }
+        const code = decodeLine(row);
+        if (code) {
+          const count = (candidates.get(code)||0)+1;
+          if (count>=2) return code;
+          candidates.set(code,count);
+        }
+      }
     }
     return null;
   }
