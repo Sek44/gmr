@@ -45,13 +45,6 @@
         </nav>
       </header>
       <div class="mag-dashboard" id="dashboard">
-        <section class="mag-panel mag-ticket" aria-labelledby="ticket-title">
-          <div class="mag-section-heading"><h2 id="ticket-title">Ticket de caisse</h2><span id="count">0 article</span></div>
-          <div class="mag-ticket-head"><span>Article / prix unitaire</span><span>Qté</span><span>Montant</span></div>
-          <div id="lines" class="mag-lines" aria-label="Articles du panier"></div>
-          <div class="mag-total"><span>TOTAL À PAYER</span><strong id="total">0,00 €</strong></div>
-          <button id="cancel-cart" class="mag-secondary" type="button">Annuler le ticket</button>
-        </section>
         <section class="mag-panel mag-products" aria-labelledby="products-title">
           <div class="mag-section-heading"><h2 id="products-title">Articles</h2><button id="camera" type="button" class="mag-camera-button">Activer caméra</button></div>
           <div class="mag-preview">
@@ -73,19 +66,32 @@
           <div id="products" class="mag-catalogue"></div>
           <p class="mag-credit">Données : <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> · <a href="https://world.openproductsfacts.org/" target="_blank" rel="noopener">Open Products Facts</a> (ODbL). Prix fictifs.</p>
         </section>
+        <section class="mag-panel mag-ticket" aria-labelledby="ticket-title">
+          <div class="mag-section-heading"><h2 id="ticket-title">Panier</h2><span id="count">0 article</span></div>
+          <div class="mag-ticket-head"><span>Article / prix unitaire</span><span>Qté</span><span>Montant</span></div>
+          <div id="lines" class="mag-lines" aria-label="Articles du panier"></div>
+          <div class="mag-total"><span>TOTAL TTC</span><strong id="total">0,00 €</strong></div>
+          <button id="cancel-cart" class="mag-secondary" type="button">Annuler le ticket</button>
+        </section>
         <section class="mag-panel mag-payment" aria-labelledby="payment-title">
-          <div class="mag-section-heading"><h2 id="payment-title">Encaissement</h2><span>Espèces</span></div>
-          <div class="mag-amount"><label for="cash">Espèces reçues (€)</label><input id="cash" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="0,00"></div>
-          <div id="balance-box" class="mag-balance"><span id="balance-label">Monnaie à rendre</span><strong id="balance">0,00 €</strong></div>
-          <div id="keypad" class="mag-keypad" aria-label="Pavé numérique"></div>
-          <div class="mag-notes" aria-label="Billets">
-            <button type="button" data-note="500">5 €</button><button type="button" data-note="1000">10 €</button>
-            <button type="button" data-note="2000">20 €</button><button type="button" data-note="5000">50 €</button>
-            <button type="button" data-note="10000">100 €</button><button type="button" data-note="20000">200 €</button>
-          </div>
-          <button id="exact" type="button" class="mag-secondary">Montant exact</button>
+          <div class="mag-section-heading"><h2 id="payment-title">Ticket client</h2></div>
+          <article class="mag-receipt" aria-label="Ticket client">
+            <header class="mag-receipt-header">
+              <strong>MON MAGASIN</strong>
+              <span>CAISSE 01</span>
+              <time id="receipt-date"></time>
+            </header>
+            <div class="mag-receipt-heading"><span>Article / Qté</span><span>Montant TTC</span></div>
+            <div id="receipt-lines" class="mag-receipt-lines"></div>
+            <dl class="mag-receipt-totals">
+              <div><dt>Total HT</dt><dd id="receipt-ht">0,00 €</dd></div>
+              <div><dt>TVA (20 %)</dt><dd id="receipt-vat">0,00 €</dd></div>
+              <div class="mag-receipt-grand"><dt>TOTAL TTC</dt><dd id="receipt-total">0,00 €</dd></div>
+            </dl>
+            <footer id="receipt-footer">Ticket provisoire</footer>
+          </article>
           <button id="pay" class="mag-pay" type="button">Encaisser</button>
-          <button id="next" type="button" class="mag-next" hidden>Nouveau client</button>
+          <button id="next" class="mag-next" type="button" hidden>Nouveau client</button>
           <div id="message" role="status" class="mag-message"></div>
         </section>
       </div>

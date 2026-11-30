@@ -22,7 +22,7 @@
 .mag button:disabled { opacity: .42; cursor: default; }
 .mag button:focus-visible, .mag input:focus-visible, .mag-dialog input:focus-visible { outline: 3px solid #1cbfa7; outline-offset: 1px; }
 .mag-nav a { display: grid; place-items: center; min-width: 40px; text-decoration: none; font-size: 23px; }
-.mag-dashboard { min-height: 0; flex: 1; display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr) minmax(0,.88fr); gap: 8px; padding-bottom: 20px; }
+.mag-dashboard { min-height: 0; flex: 1; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr) minmax(0,.88fr); gap: 8px; padding-bottom: 20px; }
 .mag-panel { background: #f4f7f8; color: var(--mag-ink); border-radius: 10px; padding: 9px; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 7px; overflow: hidden; }
 .mag-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; min-height: 26px; }
 .mag-section-heading span { font-size: 11px; color: #57717b; white-space: nowrap; }
@@ -39,7 +39,7 @@
 .mag-line strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .mag-empty { padding: 20px 4px; color: #748993; font-size: 13px; text-align: center; }
 .mag-total { background: #124d41; color: white; border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 4px; }
-.mag-total span, .mag-balance span, .mag-amount label { font-size: 11px; font-weight: 750; letter-spacing: .03em; }
+.mag-total span { font-size: 11px; font-weight: 750; letter-spacing: .03em; }
 .mag-total strong { text-align: right; font-size: clamp(24px,4vw,40px); line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .mag button.mag-secondary { background: #e0eaed; color: #254554; }
 .mag-preview {
@@ -79,15 +79,27 @@
 .mag-credit { flex-shrink: 0; margin: 0; color: #607680; font-size: 9px; line-height: 1.3; }
 .mag-credit a { color: #245d70; }
 .mag-amount, .mag-balance { border-radius: 7px; padding: 6px 8px; background: #e3ecef; display: flex; flex-direction: column; gap: 3px; }
-.mag-amount input { border: 0; padding: 2px 4px; text-align: right; font-weight: 750; font-size: clamp(19px,3vw,30px); min-height: 32px; font-variant-numeric: tabular-nums; }
-.mag-balance { background: #d9efe6; color: #19624d; }
-.mag-balance[data-missing="true"] { background: #fae4d5; color: #925022; }
-.mag-balance strong { font-size: clamp(22px,3vw,34px); text-align: right; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.mag-keypad { display: grid; grid-template-columns: repeat(3,1fr); grid-template-rows: repeat(4,minmax(30px,1fr)); gap: 4px; flex: 1; min-height: 124px; }
-.mag-keypad button { padding: 1px; min-height: 30px; font-size: clamp(15px,2.2vw,22px); }
-.mag-notes { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; }
-.mag-notes button { min-height: 30px; padding: 3px; background: #dce7ef; color: #2a526d; font-size: 12px; }
-.mag-payment .mag-secondary { min-height: 30px; font-size: 12px; }
+.mag-receipt {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 7px;
+  padding: 10px 8px; background: #fffdf6; color: #23332f;
+  border: 1px solid #e6e1d2; font-family: ui-monospace, monospace;
+  font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.mag-receipt-header { display: grid; gap: 3px; text-align: center; flex-shrink: 0; }
+.mag-receipt-header strong { font-size: 15px; }
+.mag-receipt-header span, .mag-receipt-header time { font-size: 10px; }
+.mag-receipt-heading, .mag-receipt-line { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px; align-items: start; }
+.mag-receipt-heading { border-top: 1px dashed #a5aea6; border-bottom: 1px dashed #a5aea6; padding: 5px 0; font-size: 10px; }
+.mag-receipt-lines { flex: 1; min-height: 20px; overflow: auto; overscroll-behavior: contain; }
+.mag-receipt-line { padding: 4px 0; overflow-wrap: anywhere; }
+.mag-receipt-line strong { white-space: nowrap; text-align: right; }
+.mag-receipt-line small { display: block; color: #68766d; font-size: 10px; }
+.mag-receipt-empty { color: #68766d; text-align: center; font-size: 11px; }
+.mag-receipt-totals { margin: 0; border-top: 1px dashed #a5aea6; padding-top: 5px; flex-shrink: 0; }
+.mag-receipt-totals > div { display: flex; justify-content: space-between; gap: 5px; padding: 3px 0; }
+.mag-receipt-totals dd { margin: 0; white-space: nowrap; }
+.mag-receipt-grand { border-top: 1px dashed #a5aea6; margin-top: 3px; font-weight: 800; font-size: clamp(12px,1.6vw,19px); }
+.mag-receipt footer { border-top: 1px dashed #a5aea6; padding-top: 5px; text-align: center; font-size: 10px; flex-shrink: 0; }
 .mag button.mag-pay, .mag button.mag-next { background: #14805e; color: white; font-size: 17px; min-height: 44px; }
 .mag-message { font-size: 11px; color: #3e6b5d; min-height: 13px; overflow-wrap: anywhere; }
 .mag .gmr-play-status { position: absolute; top: auto; bottom: 3px; left: 8px; right: auto; font-size: 10px; pointer-events: none; }
@@ -117,27 +129,27 @@
   .mag-inline-form button { min-height: 28px; padding: 3px 5px; }
   .mag-last { min-height: 20px; padding: 3px 5px; font-size: 11px; }
   .mag-amount, .mag-balance { padding: 3px 6px; gap: 0; }
-  .mag-amount input { min-height: 25px; font-size: 21px; }
-  .mag-balance strong { font-size: 23px; }
-  .mag-keypad { grid-template-rows: repeat(4,minmax(24px,1fr)); min-height: 106px; }
-  .mag-keypad button { min-height: 24px; font-size: 16px; }
-  .mag-notes button { min-height: 24px; }
-  .mag-payment .mag-secondary { min-height: 23px; padding: 3px; }
   .mag button.mag-pay, .mag button.mag-next { min-height: 32px; padding: 3px; font-size: 14px; }
   .mag-message { min-height: 10px; font-size: 10px; }
+  .mag-receipt { gap: 3px; padding: 5px; font-size: 11px; }
+  .mag-receipt-header { gap: 1px; }
+  .mag-receipt-header strong { font-size: 12px; }
+  .mag-receipt-heading, .mag-receipt-line, .mag-receipt-totals > div { padding: 2px 0; }
+  .mag-receipt footer { padding-top: 2px; }
   .mag-total { padding: 7px; }
 }
 @media (orientation: portrait) {
   .mag-body { overflow: auto; }
   .mag { height: auto; min-height: 100dvh; }
   .mag-dashboard { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
-  .mag-ticket { grid-column: 1 / -1; min-height: 230px; }
-  .mag-lines { max-height: 200px; }
-  .mag-products, .mag-payment { min-height: 440px; }
+  .mag-products, .mag-ticket { min-height: 360px; }
+  .mag-lines { max-height: 260px; }
+  .mag-payment { grid-column: 1 / -1; min-height: 280px; }
+  .mag-receipt-lines { max-height: 240px; }
   .mag-catalogue { max-height: 220px; }
   .mag-camera-image { height: auto; aspect-ratio: 4 / 3; min-height: 92px; max-height: 220px; }
 }
 @media (max-width: 370px) and (orientation: portrait) {
   .mag-dashboard { grid-template-columns: 1fr; }
-  .mag-ticket { grid-column: auto; }
+  .mag-payment { grid-column: auto; }
 }

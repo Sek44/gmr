@@ -4,12 +4,12 @@
   const C = MagCheckout, K = MagCatalog;
   const catalogue = K.create({ getItem: key => localStorage.getItem(key), setItem: (key,value) => localStorage.setItem(key,value) });
   const api = MagProductApi.create();
-  let state = C.create(), cashText = "", receipt = null, paused = false, busy = false;
+  let state = C.create(), receipt = null, paused = false, busy = false;
   let cameraWanted = false, dialogOpen = false, confirmation = false, editProduct = null, addAfterSave = false;
   let playTime = null, audio = null, epoch = 0;
   const binding = GameState.create("mag").bind({
     snapshot: () => ({ saveRevision: 1, cart: state }),
-    restore: saved => { if (saved?.saveRevision === 1) { state = C.restore(saved.cart); cashText = state.cash ? (state.cash / 100).toFixed(2).replace(".",",") : ""; } },
+    restore: saved => { if (saved?.saveRevision === 1) state = C.restore(saved.cart); },
   });
   function allowed() { return Boolean(playTime?.canPlay()) && !document.hidden && !paused; }
   function writable() { return allowed() && !receipt && !busy && !dialogOpen && !confirmation; }
@@ -59,8 +59,9 @@
     const parent=$("lines");parent.replaceChildren();
     $("count").textContent=(receipt?.count??C.count(state))+" article"+((receipt?.count??C.count(state))>1?"s":"");
     $("total").textContent=C.format(receipt?.total??C.total(state));
-    if(!state.lines.length)parent.append(el("p","mag-empty",receipt?"Ticket encaissé.":"Scanne ou sélectionne un article."));
-    state.lines.forEach((line,i)=>{
+    const lines = receipt?.lines ?? state.lines;
+    if(!lines.length)parent.append(el("p","mag-empty","Scanne ou sélectionne un article."));
+    lines.forEach((line,i)=>{
       const row=el("div","mag-line"),name=el("div","mag-line-name",line.name);
       name.append(el("small","",C.format(line.price)));
       const qty=el("div","mag-qty");
@@ -71,21 +72,33 @@
       row.append(name,qty,el("strong","",C.format(line.price*line.qty)));parent.append(row);
     });
   }
-  function renderPayment() {
-    const p=C.payment(state), missing=receipt?0:p.missing;
-    if(document.activeElement!==$("cash")||receipt)$("cash").value=receipt?(receipt.cash/100).toFixed(2).replace(".",","):cashText;
-    $("balance-label").textContent=missing?"Reste à payer":"Monnaie à rendre";
-    $("balance").textContent=C.format(receipt?.change??(missing||p.change));
-    $("balance-box").dataset.missing=String(Boolean(missing));
-    const enabled=writable();
-    $("pay").hidden=Boolean(receipt);$("next").hidden=!receipt;
-    $("pay").disabled=!enabled||!p.ready;
-    $("next").disabled=!allowed()||busy||dialogOpen||confirmation;
-    $("cash").disabled=!enabled;$("exact").disabled=!enabled||!state.lines.length||p.due>99999999;
-    $("cancel-cart").disabled=!enabled||(!state.lines.length&&!state.cash);
-    for(const b of document.querySelectorAll("#keypad button, #code-form button, #notes button, .mag-notes button"))b.disabled=!enabled;
-    $("code").disabled=!enabled;$("new-product").disabled=!enabled;
-    $("search").disabled=!enabled;$("camera").disabled=!allowed()||Boolean(receipt)||dialogOpen||busy||confirmation;
+  function renderReceipt() {
+    const data = receipt ?? C.ticket(state);
+    const date = receipt ? new Date(receipt.date) : new Date();
+    $("receipt-date").dateTime = date.toISOString();
+    $("receipt-date").textContent = date.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" });
+    const parent = $("receipt-lines");
+    parent.replaceChildren();
+    if (!data.lines.length) parent.append(el("p", "mag-receipt-empty", "Aucun article"));
+    for (const line of data.lines) {
+      const row = el("div", "mag-receipt-line");
+      const name = el("div", "", line.name);
+      name.append(el("small", "", line.qty + " × " + C.format(line.price)));
+      row.append(name, el("strong", "", C.format(line.qty * line.price)));
+      parent.append(row);
+    }
+    $("receipt-ht").textContent = C.format(data.ht);
+    $("receipt-vat").textContent = C.format(data.vat);
+    $("receipt-total").textContent = C.format(data.total);
+    $("receipt-footer").textContent = receipt ? "Merci de votre visite !" : "Ticket provisoire";
+    const enabled = writable();
+    $("pay").hidden = Boolean(receipt); $("next").hidden = !receipt;
+    $("pay").disabled = !enabled || !state.lines.length;
+    $("next").disabled = !allowed() || busy || dialogOpen || confirmation;
+    $("cancel-cart").disabled = !enabled || !state.lines.length;
+    for (const b of document.querySelectorAll("#code-form button")) b.disabled = !enabled;
+    $("code").disabled = !enabled; $("new-product").disabled = !enabled;
+    $("search").disabled = !enabled; $("camera").disabled = !allowed() || Boolean(receipt) || dialogOpen || busy || confirmation;
   }
   function renderCatalogue() {
     const parent=$("products");parent.replaceChildren();
@@ -98,7 +111,7 @@
       add.disabled=edit.disabled=!writable();tile.append(add,edit);parent.append(tile);
     }
   }
-  function render() { renderCart();renderPayment();renderCatalogue(); }
+  function render() { renderCart();renderReceipt();renderCatalogue(); }
   function addProduct(p) {
     if(!writable()||!C.add(state,p))return;
     $("last-product").textContent=p.name+" · "+C.format(p.price);
@@ -106,24 +119,10 @@
     $("lines").scrollTop=$("lines").scrollHeight;
   }
   function adjust(i,delta) { if(writable()&&C.change(state,i,delta)){persist();render();} }
-  function setCash(text) {
-    if(!writable())return;
-    const amount=text===""?0:C.parse(text);
-    if(amount===null){$("cash").value=cashText;return;}
-    cashText=text;state.cash=amount;$("cash").value=text;persist();renderPayment();
-  }
-  function setAmount(cents) { setCash((cents/100).toFixed(2).replace(".",",")); }
-  for(const key of ["7","8","9","4","5","6","1","2","3",",","0","erase"]) {
-    $("keypad").append(button(key==="erase"?"⌫":key,"",()=>setCash(C.editCash(cashText,key)),key==="erase"?"Effacer le dernier chiffre":null));
-  }
-  $("cash").addEventListener("input",e=>setCash(e.target.value.replace(".",",")));
-  $("cash").addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();setCash("");}});
-  for(const b of document.querySelectorAll("[data-note]"))b.onclick=()=>setAmount(Number(b.dataset.note));
-  $("exact").onclick=()=>setAmount(C.total(state));
   $("pay").onclick=()=>{
     if(!writable())return;
     const result=C.settle(state);if(!result)return;
-    receipt=result;cashText="";epoch++;scanner.stop();status("Paiement accepté.");persist();render();
+    receipt=result;epoch++;scanner.stop();status("Vente enregistrée.");persist();render();
   };
   $("next").onclick=()=>{
     if(!allowed()||!receipt)return;
@@ -134,7 +133,7 @@
     confirmation=true;syncCamera();render();
     const yes=await AppConfirm.ask({title:"Annuler le ticket ?",message:"Tous les articles de ce client seront retirés.",confirmText:"Annuler le ticket",cancelText:"Conserver"});
     confirmation=false;
-    if(yes&&allowed()){state=C.create();cashText="";epoch++;$("last-product").textContent="Prêt à scanner";persist();}
+    if(yes&&allowed()){state=C.create();epoch++;$("last-product").textContent="Prêt à scanner";persist();}
     render();syncCamera();
   };
   async function lookup(raw) {

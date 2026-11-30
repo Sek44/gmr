@@ -8,7 +8,7 @@ const MagCheckout = (() => {
     return m ? Number(m[1]) * 100 + Number((m[2] || "").padEnd(2, "0")) : null;
   }
   function validPrice(n) { return Number.isSafeInteger(n) && n >= 0 && n <= MAX_PRICE; }
-  function create() { return { lines: [], cash: 0 }; }
+  function create() { return { lines: [] }; }
   function restore(raw) {
     const state = create();
     if (!raw || !Array.isArray(raw.lines)) return state;
@@ -16,7 +16,6 @@ const MagCheckout = (() => {
       typeof l.name === "string" && validPrice(l.price) &&
       Number.isInteger(l.qty) && l.qty > 0 && l.qty <= 999).slice(0, 500)
       .map(l => ({ id: l.id, name: l.name, price: l.price, qty: l.qty }));
-    if (Number.isSafeInteger(raw.cash) && raw.cash >= 0 && raw.cash <= 99999999) state.cash = raw.cash;
     return state;
   }
   function add(state, product) {
@@ -36,27 +35,25 @@ const MagCheckout = (() => {
   }
   function total(state) { return state.lines.reduce((n, l) => n + l.price * l.qty, 0); }
   function count(state) { return state.lines.reduce((n, l) => n + l.qty, 0); }
-  function payment(state) {
-    const due = total(state);
-    return { due, change: Math.max(0, state.cash - due), missing: Math.max(0, due - state.cash),
-      ready: state.lines.length > 0 && state.cash >= due };
+  // Catalogue prices are TTC. With a uniform 20% rate, HT = TTC / 1.2.
+  // Round once at ticket level; use the remainder for VAT so HT + TVA = TTC.
+  function vatBreakdown(ttc) {
+    const ht = Math.round(ttc * 5 / 6);
+    return { ht, vat: ttc - ht, total: ttc };
   }
-  function settle(state) {
-    const p = payment(state);
-    if (!p.ready) return null;
-    const receipt = { total: p.due, cash: state.cash, change: p.change, count: count(state) };
-    state.lines = []; state.cash = 0;
+  function ticket(state) {
+    return {
+      ...vatBreakdown(total(state)),
+      count: count(state),
+      lines: state.lines.map(line => ({ ...line })),
+    };
+  }
+  function settle(state, now = new Date()) {
+    if (!state.lines.length) return null;
+    const receipt = { ...ticket(state), date: now.toISOString() };
+    state.lines = [];
     return receipt;
   }
-  function editCash(text, command) {
-    if (command === "clear") return "";
-    if (command === "erase") return text.slice(0, -1);
-    if (command === ",") return text.includes(",") ? text : (text || "0") + ",";
-    if (!/^\d$/.test(command)) return text;
-    if (text.includes(",") && text.split(",")[1].length >= 2) return text;
-    if (!text.includes(",") && text.length >= 6) return text;
-    return text === "0" ? command : text + command;
-  }
-  return { MAX_PRICE, format, parse, validPrice, create, restore, add, change, total, count, payment, settle, editCash };
+  return { MAX_PRICE, format, parse, validPrice, create, restore, add, change, total, count, vatBreakdown, ticket, settle };
 })();
 if (typeof module !== "undefined") module.exports = MagCheckout;

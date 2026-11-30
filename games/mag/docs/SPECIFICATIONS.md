@@ -4,10 +4,10 @@ Mon magasin est une simulation de caisse, en français, avec des prix fictifs en
 
 ## Caisse
 
-- Le tableau de bord comporte le ticket, les articles et l'encaissement. Le paysage est privilégié ; en portrait la page peut défiler.
+- Le tableau de bord présente de gauche à droite le scanner et catalogue, le panier, puis le ticket client. En portrait, le ticket client apparaît sous le scanner et le panier ; sur les écrans très étroits, les trois panneaux sont empilés.
 - Ajouter des articles par code-barres ou depuis le catalogue local ; modifier les quantités par les boutons +/−. Le ticket présente les prix unitaires et les montants par ligne, ainsi que le total.
-- Le prix d'une ligne est conservé lors d'une modification du catalogue. Le pavé numérique, la saisie directe, les raccourcis de billets et le montant exact permettent d'indiquer les espèces reçues.
-- La caisse affiche le reste à payer ou la monnaie à rendre. Un ticket vide ou insuffisamment payé ne peut pas être encaissé. Une validation vide le panier sauvegardé et affiche son récapitulatif jusqu'au nouveau client. Une annulation demande confirmation.
+- Le prix TTC d'une ligne est conservé lors d'une modification du catalogue. Le ticket client se met à jour avec les articles, quantités, prix, date, total HT, TVA fictive à 20 % et total TTC. La TVA est incluse dans les prix existants et n'augmente pas le montant à payer.
+- Le joueur gère lui-même les espèces et le rendu de monnaie, sans saisie de paiement ni calcul de change. Le bouton Encaisser confirme une vente non vide, sans vérifier l'argent reçu. Le panier sauvegardé est vidé mais son contenu et le ticket final restent affichés jusqu'au nouveau client. Une annulation demande confirmation.
 
 ## Catalogue et scanner
 

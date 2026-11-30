@@ -13,7 +13,7 @@ Objectif : simuler une caisse de magasin tactile avec de vrais articles et de la
 ## Évolutions après la première version
 
 - [ ] **MAG7 — Gestion du magasin.** Historique des tickets, chiffre d'affaires fictif de la journée, favoris, import/export JSON du catalogue et éventuellement stock. Pas de données personnelles des clients.
-- [ ] **MAG8 — Rendu de monnaie pédagogique.** Affichage des pièces et billets en SVG ; mode assisté (monnaie calculée) ou exercice (composer la monnaie puis vérifier). Ne pas importer de code métier d'un autre jeu.
+- [ ] **MAG8 — Rendu de monnaie pédagogique.** Éventuel exercice facultatif et séparé du mode magasin : composer la monnaie puis vérifier. Le mode magasin laisse le rendu de monnaie entièrement au joueur et ne collecte aucun montant reçu. Ne pas importer de code métier d'un autre jeu.
 - [ ] **MAG9 — Enrichissements facultatifs.** Évaluer Open Prices pour des prix observés, affichés comme estimations distinctes des prix du magasin. Évaluer un cache hors ligne de la page, des codes imprimables pour les articles inventés, et un lecteur USB/Bluetooth de type clavier.
 
 ## Références techniques

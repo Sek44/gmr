@@ -6,20 +6,35 @@ const K = require("../games/mag/catalog.js");
 const B = require("../games/mag/barcode.js");
 const API = require("../games/mag/product-api.js");
 
-test("MAG calculates and settles money in cents, only once", () => {
-  const s=C.create(), p={id:"x",name:"Article",price:199};
+test("MAG produces an inclusive VAT receipt and settles a nonempty cart only once", () => {
+  const s = C.create(), p = {id:"x",name:"Article",price:199};
+  assert.equal(C.settle(s), null);
   C.add(s,p); C.add(s,p); C.add(s,{...p,price:230});
   assert.equal(C.total(s),628);
   assert.equal(C.count(s),3);
-  s.cash=500; assert.equal(C.payment(s).missing,128);
-  assert.equal(C.settle(s),null);
-  C.change(s,1,-1); s.cash=500;
-  assert.deepEqual(C.settle(s),{total:398,cash:500,change:102,count:2});
+  assert.deepEqual(C.vatBreakdown(628),{ht:523,vat:105,total:628});
+  C.change(s,1,-1);
+  const draft = C.ticket(s);
+  assert.deepEqual(draft,{ht:332,vat:66,total:398,count:2,lines:[{id:"x",name:"Article",price:199,qty:2}]});
+  const date = new Date("2026-11-30T12:00:00Z");
+  assert.deepEqual(C.settle(s,date),{...draft,date:date.toISOString()});
+  assert.equal(C.total(s),0);
   assert.equal(C.settle(s),null);
   assert.equal(C.parse("12,05"),1205);
   assert.equal(C.parse("0.1"),10);
   assert.equal(C.parse("1,234"),null);
-  assert.equal(C.editCash("1,23","4"),"1,23");
+  assert.deepEqual(C.vatBreakdown(1200),{ht:1000,vat:200,total:1200});
+  assert.deepEqual(C.vatBreakdown(0),{ht:0,vat:0,total:0});
+  for(let n=0;n<100;n++) {const tax=C.vatBreakdown(n);assert.equal(tax.ht+tax.vat,n);}
+});
+
+test("MAG restores legacy baskets without cash and snapshots receipt lines", () => {
+  const state=C.restore({cash:500,lines:[{id:"x",name:"Article",price:120,qty:2}]});
+  assert.equal("cash" in state,false);
+  const draft=C.ticket(state);
+  C.change(state,0,1);
+  assert.equal(draft.lines[0].qty,2);
+  assert.equal(C.ticket(state).count,3);
 });
 
 test("MAG catalogue restores articles and normalizes UPC without losing other leading zeroes", () => {
