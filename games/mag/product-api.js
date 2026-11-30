@@ -3,7 +3,13 @@ const MagProductApi = (() => {
   const endpoints=[["off","https://world.openfoodfacts.org"],["opf","https://world.openproductsfacts.org"]];
   function category(p) {
     const s=[p.categories,p.product_name,p.product_name_fr,...(p.categories_tags||[])].filter(Boolean).join(" ").toLowerCase();
-    if(/shampoo|soap|savon|hygien|toothpaste|dentifrice/.test(s))return "Hygiène";
+    if(/toothpaste|dentifrice|toothbrush|brosse à dents|dental|bucco/.test(s))return "Dentaire";
+    if(/pansement|bandage|compresses|sérum physiologique|first aid/.test(s))return "Premiers soins";
+    if(/baby|bébé|lingette/.test(s))return "Bébé";
+    if(/moisturi|hydratant|crème|cream|lip balm|baume à lèvres|sunscreen|solaire/.test(s))return "Soins du corps";
+    if(/supplement|complément alimentaire|vitamin/.test(s))return "Compléments";
+    if(/thermom[eè]tr|thermometer/.test(s))return "Accessoires";
+    if(/shampoo|soap|savon|hygien/.test(s))return "Hygiène";
     if(/detergent|lessive|household|nettoyant/.test(s))return "Maison";
     if(/beverage|drink|juice|boisson|jus |water|eaux/.test(s))return "Boissons";
     if(/dairy|milk|cheese|yogurt|lait|fromage|yaourt/.test(s))return "Produits frais";

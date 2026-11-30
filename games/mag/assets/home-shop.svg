@@ -1,13 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
-  <rect width="320" height="180" rx="18" fill="#dcefe9"/>
-  <rect x="40" y="31" width="240" height="122" rx="10" fill="#28685e"/>
-  <path d="M34 51 50 18h220l16 33z" fill="#f2b45f"/>
-  <path d="M34 51h252v11H34z" fill="#df9950"/>
-  <rect x="58" y="72" width="88" height="66" rx="5" fill="#bce1df"/>
-  <path d="M102 72v66M58 105h88" stroke="#28685e" stroke-width="5"/>
-  <rect x="169" y="72" width="89" height="66" rx="7" fill="#173944"/>
-  <rect x="178" y="81" width="70" height="24" rx="3" fill="#91e4bb"/>
-  <path d="M186 94h20m7 0h25" stroke="#24584b" stroke-width="4" stroke-linecap="round"/>
-  <g fill="#e8f1ef"><rect x="179" y="113" width="17" height="7" rx="2"/><rect x="204" y="113" width="17" height="7" rx="2"/><rect x="229" y="113" width="17" height="7" rx="2"/><rect x="179" y="125" width="17" height="7" rx="2"/><rect x="204" y="125" width="17" height="7" rx="2"/><rect x="229" y="125" width="17" height="7" rx="2"/></g>
-  <rect x="34" y="151" width="252" height="10" rx="5" fill="#174f47"/>
+  <rect width="320" height="180" rx="18" fill="#e1f2e6"/>
+  <rect x="37" y="36" width="246" height="120" rx="9" fill="#fff" stroke="#b0d1b9" stroke-width="2"/>
+  <rect x="31" y="26" width="258" height="40" rx="7" fill="#08783f"/>
+  <path d="M52 32h14v9h9v14h-9v9H52v-9h-9V41h9z" fill="#94f0b2" transform="translate(0 -3)"/>
+  <text x="177" y="52" font-family="system-ui,sans-serif" font-size="21" font-weight="800" text-anchor="middle" fill="#fff" letter-spacing="2">PHARMACIE</text>
+  <rect x="50" y="77" width="96" height="65" rx="4" fill="#dcf0e2" stroke="#91bba0" stroke-width="2"/>
+  <path d="M53 109h90" stroke="#71a889" stroke-width="3"/>
+  <g fill="#fff" stroke="#91bba0"><rect x="59" y="85" width="19" height="23" rx="2"/><rect x="84" y="90" width="24" height="18" rx="2"/><rect x="115" y="82" width="17" height="26" rx="3"/><rect x="60" y="117" width="28" height="20" rx="2"/><rect x="95" y="115" width="15" height="22" rx="2"/><rect x="117" y="119" width="17" height="18" rx="2"/></g>
+  <g fill="#4aab72"><path d="M65 91h7v4h-7zM89 95h14v4H89zM119 89h9v4h-9zM66 122h16v4H66zM98 120h9v4h-9z"/></g>
+  <rect x="155" y="77" width="53" height="79" rx="4" fill="#b9ddc9" stroke="#75a88a" stroke-width="2"/><path d="M181 78v77" stroke="#75a88a" stroke-width="2"/><path d="M174 115v10m15-10v10" stroke="#48795d" stroke-width="3" stroke-linecap="round"/>
+  <rect x="219" y="77" width="51" height="65" rx="4" fill="#e9f6ec"/>
+  <path d="M237 88h15v14h14v15h-14v14h-15v-14h-14v-15h14z" fill="#11944e"/>
+  <rect x="30" y="153" width="260" height="8" rx="4" fill="#08783f"/>
 </svg>

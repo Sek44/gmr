@@ -22,9 +22,9 @@ window.GmrCatalog = Object.freeze({
       saveRevision: 1,
       fullscreen: true,
       camera: true,
-      title: "Mon magasin",
+      title: "Ma pharmacie",
       category: "Simulation",
-      artwork: "./games/mag/assets/home-shop.svg",
+      artwork: "./games/mag/assets/home-shop.svg?v=pharmacie1",
     }),
   ]),
 });

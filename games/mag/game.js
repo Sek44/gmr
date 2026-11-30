@@ -106,7 +106,7 @@
     if(!items.length)parent.append(el("p","mag-empty","Aucun article"));
     for(const p of items) {
       const tile=el("div","mag-product-tile"), add=button(p.name,"mag-add",()=>addProduct(p),"Ajouter "+p.name);
-      add.append(el("small","",C.format(p.price)));
+      add.append(el("small","mag-product-category",p.category), el("small","",C.format(p.price)));
       const edit=button("✎","mag-edit",()=>openProduct({product:p}),"Modifier "+p.name);
       add.disabled=edit.disabled=!writable();tile.append(add,edit);parent.append(tile);
     }
@@ -170,7 +170,7 @@
   function openProduct({product=null,code="",add=false,message=""}) {
     if(!allowed()||receipt||dialogOpen)return;
     editProduct=product;addAfterSave=add;dialogOpen=true;syncCamera();
-    $("dialog-title").textContent=product?"Modifier l’article":"Nouvel article";
+    $("dialog-title").textContent=product?"Modifier le produit":"Nouveau produit";
     $("dialog-message").textContent=message;
     $("product-code").value=product?.code??code;
     $("product-code").readOnly=Boolean(product||code);

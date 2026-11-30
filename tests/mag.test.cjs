@@ -81,3 +81,20 @@ test("MAG scanner requires removal before repeated scan", () => {
   assert.equal(gate.accept("a",2400),true);
   assert.equal(gate.accept("b",2500),true);
 });
+
+test("MAG pharmacy defaults replace only untouched legacy grocery shortcuts", () => {
+  const legacy = [
+    {id:"local:pain",code:"",name:"Baguette",category:"Boulangerie",price:120,source:"local"},
+    {id:"local:pomme",code:"",name:"Pomme",category:"Fruits et légumes",price:99,source:"local"},
+    {id:"012345678901",code:"012345678901",name:"Article enregistré",category:"Épicerie",price:123,source:"local"}
+  ];
+  const storage = {getItem:()=>JSON.stringify({version:1,products:legacy}),setItem(){}};
+  const cat=K.create(storage);
+  assert.equal(cat.get("local:pain"),null);
+  assert.equal(cat.get("local:pomme").price,99);
+  assert.equal(cat.get("012345678901").name,"Article enregistré");
+  assert.equal(cat.get("local:pansements").category,"Premiers soins");
+  assert.ok(cat.search("dentifrice").length>0);
+  assert.equal(API.category({product_name_fr:"Dentifrice"}),"Dentaire");
+  assert.equal(API.category({product_name_fr:"Pansements adhésifs"}),"Premiers soins");
+});

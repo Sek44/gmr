@@ -1,11 +1,24 @@
 "use strict";
 const MagCatalog = (() => {
   const key = "gmr:v1:mag:catalog";
-  const categories = ["Épicerie", "Fruits et légumes", "Boulangerie", "Boissons", "Produits frais", "Hygiène", "Maison", "Autre"];
-  const defaults = [
+  const categories = ["Premiers soins", "Hygiène", "Soins du corps", "Dentaire", "Bébé", "Accessoires", "Compléments", "Autre",
+    "Épicerie", "Fruits et légumes", "Boulangerie", "Boissons", "Produits frais", "Maison"];
+  const legacyDefaults = [
     ["pain", "Baguette", "Boulangerie", 120], ["pomme", "Pomme", "Fruits et légumes", 65],
     ["banane", "Banane", "Fruits et légumes", 75], ["croissant", "Croissant", "Boulangerie", 110],
     ["tomate", "Tomate", "Fruits et légumes", 80], ["carotte", "Carotte", "Fruits et légumes", 45]
+  ].map(([id, name, category, price]) => ({ id: "local:" + id, code: "", name, category, price, source: "local" }));
+  const defaults = [
+    ["pansements", "Pansements adhésifs", "Premiers soins", 350],
+    ["compresses", "Compresses stériles", "Premiers soins", 290],
+    ["serum", "Sérum physiologique", "Premiers soins", 410],
+    ["dentifrice", "Dentifrice", "Dentaire", 320],
+    ["brosse", "Brosse à dents", "Dentaire", 250],
+    ["savon", "Savon doux", "Hygiène", 380],
+    ["creme", "Crème hydratante", "Soins du corps", 790],
+    ["baume", "Baume à lèvres", "Soins du corps", 450],
+    ["thermometre", "Thermomètre", "Accessoires", 890],
+    ["coton", "Coton pour bébé", "Bébé", 270],
   ].map(([id, name, category, price]) => ({ id: "local:" + id, code: "", name, category, price, source: "local" }));
   function normalize(code) {
     const s = String(code ?? "").trim();
@@ -27,7 +40,14 @@ const MagCatalog = (() => {
     try {
       const data = JSON.parse(storage.getItem(key) || "null");
       if (data?.version === 1 && Array.isArray(data.products)) {
-        for (const p of data.products) if (validProduct(p)) products.set(p.id, p);
+        for (const p of data.products) {
+          if (!validProduct(p)) continue;
+          // Remove only untouched former grocery shortcuts; preserve edited
+          // shortcuts, scanned products, custom articles and saved prices.
+          const legacy = legacyDefaults.find(item => item.id === p.id);
+          if (legacy && ["id", "code", "name", "category", "price", "source"].every(k => p[k] === legacy[k])) continue;
+          products.set(p.id, p);
+        }
       } else if (data !== null) error = true;
     } catch { error = true; }
     function save() {
@@ -49,7 +69,7 @@ const MagCatalog = (() => {
   }
   function estimate(code, category) {
     const ranges = { "Épicerie": [120, 550], "Fruits et légumes": [50, 200], "Boulangerie": [90, 350],
-      "Boissons": [80, 350], "Produits frais": [120, 450], "Hygiène": [180, 650], "Maison": [200, 800], "Autre": [100, 600] };
+      "Boissons": [80, 350], "Produits frais": [120, 450], "Hygiène": [180, 650], "Maison": [200, 800], "Premiers soins": [200, 750], "Soins du corps": [350, 1200], "Dentaire": [200, 650], "Bébé": [200, 900], "Accessoires": [250, 1500], "Compléments": [400, 1400], "Autre": [100, 600] };
     const [min, max] = ranges[category] || ranges.Autre;
     let hash = 0; for (const ch of String(code)) hash = (Math.imul(hash, 31) + ch.charCodeAt(0)) >>> 0;
     return min + 5 * (hash % (1 + Math.floor((max - min) / 5)));
