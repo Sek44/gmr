@@ -27,8 +27,12 @@ const MagCatalog = (() => {
     ["3282770113556", "Ducray Dexyane – Gel nettoyant surgras 100 ml", 490],
     ["3282770142280", "Avène Tolérance – Lotion nettoyante gélifiée 200 ml", 1290],
     ["3282770142273", "Avène Tolérance – Lotion nettoyante gélifiée 400 ml", 1890],
+    ["3662361002580", "SVR Sun Secure – Lait après-soleil 200 ml", 1390],
   ].map(([code, name, price]) => ({ id: code, code, name, category: "Soins du corps", price, source: "local" }));
-  const referenceAliases = new Map([["3401528546631", "3282770053029"]]);
+  const referenceAliases = new Map([
+    ["3401528546631", "3282770053029"],
+    ["3401360167834", "3662361002580"],
+  ]);
   function normalize(code) {
     const s = String(code ?? "").trim();
     // EAN-13 starting with 0 is equivalent to UPC-A.

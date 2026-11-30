@@ -252,3 +252,16 @@ test("MAG identifies both verified Avène Tolérance sizes offline", () => {
   assert.equal(K.searchProductUrl("https://example.com"),null);
   assert.equal(K.searchProductUrl(""),null);
 });
+
+test("MAG identifies SVR Sun Secure after-sun offline by current and former code", () => {
+  const cat=K.create({getItem:()=>null,setItem(){}});
+  const product=cat.get("3662361002580");
+  assert.equal(B.checksum(product.code),true);
+  assert.equal(B.checksum("3401360167834"),true);
+  assert.equal(product.name,"SVR Sun Secure – Lait après-soleil 200 ml");
+  assert.equal(product.category,"Soins du corps");
+  assert.equal(product.price,1390);
+  assert.equal(K.validProduct(product),true);
+  assert.equal(cat.get("3401360167834").id,product.id);
+  assert.equal(cat.search("3401360167834")[0].id,product.id);
+});
