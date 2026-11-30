@@ -5,6 +5,7 @@
   const catalogue = K.create({ getItem: key => localStorage.getItem(key), setItem: (key,value) => localStorage.setItem(key,value) });
   const api = MagProductApi.create();
   let state = C.create(), receipt = null, paused = false, busy = false;
+  let managerOpen = false;
   let cameraWanted = false, dialogOpen = false, confirmation = false, editProduct = null, addAfterSave = false;
   let playTime = null, audio = null, epoch = 0;
   const binding = GameState.create("mag").bind({
@@ -12,8 +13,8 @@
     restore: saved => { if (saved?.saveRevision === 1) state = C.restore(saved.cart); },
   });
   function allowed() { return Boolean(playTime?.canPlay()) && !document.hidden && !paused; }
-  function writable() { return allowed() && !receipt && !busy && !dialogOpen && !confirmation; }
-  function canScan() { return writable() && cameraWanted; }
+  function writable() { return allowed() && !managerOpen && !receipt && !busy && !dialogOpen && !confirmation; }
+  function canScan() { return writable() && !managerOpen && cameraWanted; }
   const scanner = MagScanner.create($("video"), {
     allowed: canScan,
     preview: $("camera-preview"),
@@ -148,7 +149,59 @@
       add.disabled=edit.disabled=!writable();tile.append(add,edit);parent.append(tile);
     }
   }
-  function render() { renderCart();renderReceipt();renderCatalogue(); }
+  function renderManager() {
+    const all = catalogue.list();
+    const rows = catalogue.list({
+      query: $("manager-search").value,
+      category: $("manager-category").value,
+      origin: $("manager-origin").value,
+    });
+    $("manager-count").textContent = rows.length + " / " + all.length + " produits · " +
+      all.filter(p=>catalogue.isRegistered(p)).length + " enregistrés ou personnalisés";
+    const parent = $("manager-rows");
+    parent.replaceChildren();
+    const sources = {local:"Local",obf:"Open Beauty Facts",off:"Open Food Facts",opf:"Open Products Facts",bdpm:"BDPM"};
+    for (const p of rows) {
+      const tr = el("tr");
+      const values = [p.name,p.code||"—",p.category,
+        catalogue.isRegistered(p) ? sources[p.source] || "Local" : "Prédéfini",C.format(p.price)];
+      const labels = ["Produit","Code-barres","Catégorie","Origine","Prix TTC"];
+      values.forEach((value,i)=>{
+        const cell=el("td",i===4?"mag-manager-price":"",value);
+        cell.dataset.label=labels[i];
+        tr.append(cell);
+      });
+      const action=el("td","mag-manager-action");
+      const edit=button("Modifier","",()=>openProduct({product:p}),"Modifier "+p.name);
+      edit.disabled=!allowed()||dialogOpen;
+      action.append(edit);tr.append(action);parent.append(tr);
+    }
+    $("manager-empty").hidden=rows.length!==0;
+    $("manager-add").disabled=!allowed()||dialogOpen;
+  }
+  function showManager(value) {
+    if (value && (!allowed() || busy || dialogOpen || confirmation)) return;
+    managerOpen=value;
+    $("dashboard").hidden=value;
+    $("catalogue-manager").hidden=!value;
+    $("manage-products").setAttribute("aria-expanded",String(value));
+    persist();syncCamera();render();
+    if(value) $("manager-back").focus({preventScroll:true});
+  }
+  $("manage-products").onclick=()=>showManager(!managerOpen);
+  $("manager-back").onclick=()=>showManager(false);
+  $("manager-add").onclick=()=>openProduct({});
+  $("manager-search").oninput=renderManager;
+  $("manager-category").onchange=renderManager;
+  $("manager-origin").onchange=renderManager;
+  for(const category of K.categories) {
+    const option=el("option","",category);option.value=category;$("manager-category").append(option);
+  }
+  function render() {
+    renderCart();renderReceipt();renderCatalogue();
+    $("manage-products").disabled=!allowed()||busy||dialogOpen||confirmation;
+    if(managerOpen)renderManager();
+  }
   function addProduct(p) {
     if(!writable()||!C.add(state,p))return;
     $("last-product").textContent=p.name+" · "+C.format(p.price);
@@ -206,7 +259,7 @@
   $("new-product").onclick=()=>openProduct({});
   for(const category of K.categories){const option=el("option","",category);option.value=category;$("product-category").append(option);}
   function openProduct({product=null,code="",add=false,message=""}) {
-    if(!allowed()||receipt||dialogOpen)return;
+    if(!allowed()||(!managerOpen&&receipt)||dialogOpen)return;
     editProduct=product;addAfterSave=add;dialogOpen=true;syncCamera();
     $("dialog-title").textContent=product?"Modifier le produit":"Nouveau produit";
     $("dialog-message").textContent=message;
@@ -247,6 +300,7 @@
     let saved;try{saved=catalogue.put(p);}catch{$("product-error").textContent="Article invalide.";return;}
     const add=addAfterSave;dialogOpen=false;$("product-dialog").close();
     if(add)addProduct(p);else render();
+    if(managerOpen)$("manager-status").textContent=saved?"Produit enregistré.":"Catalogue non sauvegardé.";
     if(!saved)status("Catalogue non sauvegardé.");
   };
   $("camera").onclick=()=>{
@@ -260,6 +314,7 @@
   function setPaused(value) {
     paused=value;epoch++;busy=false;$("paused").hidden=!paused;
     $("dashboard").inert=paused;
+    $("catalogue-manager").inert=paused;
     if(paused){persist();$("scan-status").textContent="Caméra en pause.";}
     render();syncCamera();
   }

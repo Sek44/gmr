@@ -41,6 +41,7 @@
           <div><h1>PHARMACIE</h1><small>Officine · Comptoir 01</small></div>
         </div>
         <nav class="mag-nav" aria-label="Navigation">
+          <button id="manage-products" type="button" aria-controls="catalogue-manager" aria-expanded="false" aria-label="Gérer les produits" title="Gérer les produits"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 8h8M8 12h8M8 16h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Produits</span></button>
           <button id="pause" type="button" aria-label="Mettre en pause">Pause</button>
           <button id="fullscreen" type="button" aria-label="Plein écran">⛶</button>
           <a id="home" class="icon-button" href="../../" aria-label="Accueil">⌂</a>
@@ -99,6 +100,27 @@
           <div id="message" role="status" class="mag-message"></div>
         </section>
       </div>
+      <section id="catalogue-manager" class="mag-manager" aria-labelledby="manager-title" hidden>
+        <div class="mag-manager-header">
+          <div><h2 id="manager-title">Gestion des produits</h2><p id="manager-count" role="status"></p></div>
+          <button id="manager-back" type="button">Retour à la caisse</button>
+        </div>
+        <div class="mag-manager-tools">
+          <input id="manager-search" type="search" autocomplete="off" placeholder="Nom, code-barres, catégorie…" aria-label="Rechercher un produit">
+          <select id="manager-category" aria-label="Filtrer par catégorie"><option value="">Toutes les catégories</option></select>
+          <select id="manager-origin" aria-label="Filtrer les produits"><option value="">Tous les produits</option><option value="registered">Produits enregistrés</option><option value="preset">Produits prédéfinis</option></select>
+          <button id="manager-add" type="button">+ Produit</button>
+        </div>
+        <div class="mag-manager-scroll">
+          <table class="mag-manager-table">
+            <thead><tr><th>Produit</th><th>Code-barres</th><th>Catégorie</th><th>Origine</th><th>Prix TTC</th><th><span class="mag-manager-sr">Modifier</span></th></tr></thead>
+            <tbody id="manager-rows"></tbody>
+          </table>
+          <p id="manager-empty" hidden>Aucun produit correspondant.</p>
+        </div>
+        <p id="manager-status" role="status"></p>
+        <p class="mag-credit">Catalogue local à cet appareil et ce navigateur. Prix fictifs. Sources : <a href="https://world.openbeautyfacts.org/" target="_blank" rel="noopener">Open Beauty Facts</a>, <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a>, <a href="https://world.openproductsfacts.org/" target="_blank" rel="noopener">Open Products Facts</a> (ODbL), <a href="https://base-donnees-publique.medicaments.gouv.fr/" target="_blank" rel="noopener">BDPM</a>.</p>
+      </section>
       <div id="paused" class="mag-paused" hidden><div><h2>Caisse en pause</h2><button id="resume" type="button">Reprendre</button></div></div>
     </main>
     <dialog id="product-dialog" class="mag-dialog" aria-labelledby="dialog-title">

@@ -54,6 +54,7 @@ const MagCatalog = (() => {
   }
   function create(storage) {
     let products = new Map([...defaults, ...referenceProducts].map(p => [p.id, { ...p }]));
+    const presets = new Map([...defaults, ...referenceProducts].map(p => [p.id, p]));
     let error = false;
     try {
       const data = JSON.parse(storage.getItem(key) || "null");
@@ -86,7 +87,16 @@ const MagCatalog = (() => {
       const q = query.trim().toLocaleLowerCase("fr");
       return [...products.values()].filter(p => (p.name + " " + p.code + " " + p.category).toLocaleLowerCase("fr").includes(q) || referenceAliases.get(q) === p.id);
     }
-    return { get, search, put, save, defaults: defaults.map(p => p.id), get storageError() { return error; } };
+    function isRegistered(p) {
+      const original = presets.get(p.id);
+      return !original || ["id","code","name","category","price","source"].some(k => p[k] !== original[k]);
+    }
+    function list({query="", category="", origin=""} = {}) {
+      return search(query).filter(p => (!category || p.category === category) &&
+        (!origin || (origin === "registered" ? isRegistered(p) : !isRegistered(p))))
+        .sort((a,b) => a.name.localeCompare(b.name,"fr") || a.id.localeCompare(b.id));
+    }
+    return { get, search, list, isRegistered, put, save, defaults: defaults.map(p => p.id), get storageError() { return error; } };
   }
   function estimate(code, category) {
     const ranges = { "Épicerie": [120, 550], "Fruits et légumes": [50, 200], "Boulangerie": [90, 350],

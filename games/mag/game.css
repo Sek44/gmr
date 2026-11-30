@@ -189,3 +189,41 @@
   .mag-dashboard { grid-template-columns: 1fr; }
   .mag-payment { grid-column: auto; }
 }
+
+/* Catalogue management is a full-screen view within the same game session. */
+.mag #manage-products { display: inline-flex; align-items: center; gap: 5px; }
+.mag #manage-products svg { width: 20px; height: 20px; flex-shrink: 0; }
+.mag-manager { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; margin-bottom: 20px; border: 1px solid #cfe2d4; border-radius: 10px; background: white; color: var(--mag-ink); }
+.mag-manager-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.mag-manager-header h2 { color: #167447; font-size: 19px; }
+.mag-manager-header p, #manager-status { margin: 3px 0 0; font-size: 12px; color: #567564; }
+.mag-manager-tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.mag-manager-tools input { flex: 2 1 200px; width: auto; min-width: 0; }
+.mag-manager-tools select { flex: 1 1 140px; min-width: 0; max-width: 100%; padding: 7px; border: 1px solid #b9d1c0; border-radius: 6px; font: inherit; font-size: 13px; color: #214c35; background: white; min-height: 37px; }
+.mag-manager-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.mag-manager-table { border-collapse: collapse; width: 100%; font-size: 13px; text-align: left; }
+.mag-manager-table th { position: sticky; top: 0; background: #e8f4eb; color: #24553c; z-index: 1; }
+.mag-manager-table th, .mag-manager-table td { padding: 8px 6px; border-bottom: 1px solid #d6e5da; vertical-align: middle; overflow-wrap: anywhere; }
+.mag-manager-table td:first-child { font-weight: 650; }
+.mag-manager-table td:nth-child(2) { font-variant-numeric: tabular-nums; }
+.mag-manager-price { white-space: nowrap; text-align: right; font-weight: 700; }
+.mag-manager-action { text-align: right; }
+.mag-manager-action button { min-height: 34px; font-size: 12px; }
+.mag-manager-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+#manager-empty { text-align: center; color: #567564; }
+@media (orientation: portrait) {
+  .mag-manager-scroll { max-height: 65dvh; }
+}
+@media (max-width: 650px) {
+  .mag #manage-products span { display: none; }
+  .mag-manager { padding: 8px; }
+  .mag-manager-header h2 { font-size: 16px; }
+  .mag-manager-header button { font-size: 12px; }
+  .mag-manager-table thead { display: none; }
+  .mag-manager-table tbody { display: grid; gap: 7px; }
+  .mag-manager-table tr { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 3px 8px; border: 1px solid #d6e5da; border-radius: 8px; padding: 8px; }
+  .mag-manager-table td { border: 0; padding: 2px; }
+  .mag-manager-table td:first-child { grid-column: 1 / -1; }
+  .mag-manager-table td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; font-size: 10px; color: #567564; font-weight: 400; }
+  .mag-manager-price { text-align: left; }
+}

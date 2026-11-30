@@ -41,3 +41,12 @@ test("MAG product dialog fits the visible keyboard viewport without autofocus on
   assert.match(js,/MagDialogViewport\.attach/);
   assert.match(js,/showModal\(\);\s*productViewport\.fit\(\)/);
 });
+
+test("MAG catalogue manager uses the same product editor and preserves the checkout view",()=>{
+  assert.match(html,/id="catalogue-manager"[^>]*hidden/);
+  assert.match(html,/id="manager-rows"/);
+  assert.match(js,/catalogue\.list\(/);
+  assert.match(js,/\$\("dashboard"\)\.hidden=value/);
+  assert.match(js,/\$\("manager-add"\)\.onclick=\(\)=>openProduct\(\{\}\)/);
+  assert.match(js,/function canScan\(\).*?!managerOpen/);
+});

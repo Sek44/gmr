@@ -265,3 +265,18 @@ test("MAG identifies SVR Sun Secure after-sun offline by current and former code
   assert.equal(cat.get("3401360167834").id,product.id);
   assert.equal(cat.search("3401360167834")[0].id,product.id);
 });
+
+test("MAG catalogue manager lists and filters defaults, registered products and edited presets",()=>{
+  const map=new Map(),storage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
+  const cat=K.create(storage);
+  assert.equal(cat.list({origin:"registered"}).length,0);
+  const preset=cat.get("3282770142280");
+  assert.ok(cat.list({origin:"preset"}).some(p=>p.id===preset.id));
+  cat.put({...preset,price:1500});
+  cat.put({id:"12345678",code:"12345678",name:"Crème test",category:"Soins du corps",price:600,source:"obf"});
+  const restored=K.create(storage);
+  assert.equal(restored.list({origin:"registered"}).length,2);
+  assert.equal(restored.list({query:"12345678",category:"Soins du corps",origin:"registered"})[0].name,"Crème test");
+  assert.equal(restored.list({origin:"registered",category:"Dentaire"}).length,0);
+  assert.equal(restored.get(preset.id).price,1500);
+});
