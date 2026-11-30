@@ -17,7 +17,11 @@
   const scanner = MagScanner.create($("video"), {
     allowed: canScan,
     preview: $("camera-preview"),
-    onCode: code => { if(writable())lookup(code); },
+    onCode: code => {
+      if (!writable() || !K.validCode(code)) return;
+      beep();
+      lookup(code);
+    },
     onStatus: (text, phase) => {
       $("scan-status").textContent = text;
       $("camera-direct").hidden = phase !== "error" || window.parent === window;
@@ -37,16 +41,37 @@
     try {
       const Audio = window.AudioContext || window.webkitAudioContext;
       if (Audio && !audio) audio = new Audio();
-      if (audio?.state === "suspended") audio.resume().catch(()=>{});
+      if (audio && audio.state !== "running" && audio.state !== "closed") audio.resume().catch(()=>{});
     } catch { /* Sound is optional. */ }
   }
   function beep() {
-    if(!audio || audio.state !== "running")return;
-    try {
-      const osc=audio.createOscillator(), gain=audio.createGain(), now=audio.currentTime;
-      osc.frequency.value=1050; gain.gain.setValueAtTime(.08,now);gain.gain.exponentialRampToValueAtTime(.001,now+.13);
-      osc.connect(gain);gain.connect(audio.destination);osc.start(now);osc.stop(now+.14);
-    } catch { /* Sound is optional. */ }
+    if (!audio) return;
+    const context = audio;
+    function play() {
+      if (context.state !== "running") return;
+      try {
+        const osc = context.createOscillator(), gain = context.createGain();
+        const now = context.currentTime;
+        osc.type = "sine";
+        osc.frequency.value = 1600;
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.28, now + 0.006);
+        gain.gain.setValueAtTime(0.28, now + 0.075);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(context.destination);
+        osc.onended = () => { osc.disconnect(); gain.disconnect(); };
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } catch { /* Sound is optional. */ }
+    }
+    if (context.state === "running") play();
+    else {
+      const requested = performance.now();
+      context.resume().then(() => {
+        if (performance.now() - requested < 500) play();
+      }).catch(() => {});
+    }
   }
   function status(message) { $("message").textContent=message; }
   function persist() { if(!binding.changed())status("Sauvegarde indisponible."); }
@@ -115,7 +140,7 @@
   function addProduct(p) {
     if(!writable()||!C.add(state,p))return;
     $("last-product").textContent=p.name+" · "+C.format(p.price);
-    status("");beep();persist();render();
+    status("");persist();render();
     $("lines").scrollTop=$("lines").scrollHeight;
   }
   function adjust(i,delta) { if(writable()&&C.change(state,i,delta)){persist();render();} }

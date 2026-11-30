@@ -1,6 +1,6 @@
 # MAG — Backlog
 
-**Dernier identifiant attribué : MAG9.**
+**Dernier identifiant attribué : MAG10.**
 
 Objectif : simuler une caisse de magasin tactile avec de vrais articles et de la monnaie fictive ou réelle utilisée pour jouer. Interface en français, en euros, sans paiement réel.
 
@@ -9,6 +9,8 @@ Objectif : simuler une caisse de magasin tactile avec de vrais articles et de la
 - [ ] **MAG4 — Validation caméra et secours.** Le scanner natif et le décodeur local EAN/UPC-A sont implémentés. Tester sur appareils cibles (orientation, faible éclairage, répétitions, permissions). Évaluer si un bundle ZXing local, épinglé et accompagné de sa licence, améliore suffisamment la lecture pour remplacer le secours local.
 - [ ] **MAG5 — Validation des services produits.** Le client Open Food Facts / Open Products Facts et la saisie manuelle de secours sont implémentés. Vérifier en navigateur les CORS, l'identification de l'application, les conditions d'usage et la couverture réelle. Adapter l'intégration si nécessaire.
 - [ ] **MAG6 — Validation GMR.** L'icône, le catalogue, les services communs et le crédit sont intégrés. Vérifier sur appareil le plein écran, le tactile, les orientations, le blocage du crédit, la sauvegarde et la reprise ; exécuter la suite de tests complète.
+
+- [ ] **MAG10 — Codes de médicaments français.** Étudier la lecture GS1 DataMatrix par BarcodeDetector et un secours local compatible (ZXing). Extraire le CIP13 du GTIN-14 (AI 01), ignorer les données de sérialisation, et rechercher le nom de la présentation dans la Base de données publique des médicaments (BDPM) via un index statique. Préserver les tarifs fictifs éditables et la TVA de simulation. Ne pas effectuer de vérification ou de dispensation réelle.
 
 ## Évolutions après la première version
 
