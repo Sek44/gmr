@@ -6,10 +6,20 @@ const MagBarcode = (() => {
   const G = R.map(s => [...s].reverse().join(""));
   const parity = ["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"];
   function checksum(s) {
-    if (!/^(?:\d{8}|\d{12}|\d{13})$/.test(s)) return false;
+    if (!/^(?:\d{8}|\d{12}|\d{13}|\d{14})$/.test(s)) return false;
     let sum = 0;
     for (let i = s.length - 1; i >= 0; i--) sum += Number(s[i]) * ((s.length - 1 - i) % 2 ? 3 : 1);
     return sum % 10 === 0;
+  }
+  // GS1 AI 01 is the product identifier; do not retain lot, serial or expiry.
+  function medicineCode(raw) {
+    const s = String(raw ?? "").trim().replace(/^\]d2/i, "").replace(/^\x1d+/, "");
+    const direct = /^(3400\d{9})$/.exec(s);
+    if (direct) return checksum(direct[1]) ? direct[1] : null;
+    const match = /^(?:\(01\)|01)(0(3400\d{9}))/.exec(s);
+    if (match && checksum(match[1])) return match[2];
+    const gtin = /^(0(3400\d{9}))$/.exec(s);
+    return gtin && checksum(gtin[1]) ? gtin[2] : null;
   }
   function decodeBits(bits) {
     if (![67,95].includes(bits.length) || !bits.startsWith("101") || !bits.endsWith("101")) return null;
@@ -83,6 +93,6 @@ const MagBarcode = (() => {
       last=code; seenAt=now; return true;
     }};
   }
-  return { checksum, decodeBits, decodeLine, decodeImage, gate };
+  return { checksum, medicineCode, decodeBits, decodeLine, decodeImage, gate };
 })();
 if (typeof module !== "undefined") module.exports = MagBarcode;

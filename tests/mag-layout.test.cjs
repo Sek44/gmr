@@ -20,12 +20,12 @@ test("MAG displays scanner, cart and receipt in order without cash entry or chan
 test("MAG plays scanner beep before lookup and never on catalogue insertion", () => {
   const handler=js.match(/onCode: code => \{([\s\S]*?)\n    \},/)[1];
   const events=[];
-  const onCode=new Function("writable","K","beep","lookup","code",handler);
-  onCode(()=>true,{validCode:()=>true},()=>events.push("beep"),()=>events.push("lookup"),"12345678");
-  assert.deepEqual(events,["beep","lookup"]);
-  onCode(()=>false,{validCode:()=>true},()=>events.push("beep"),()=>events.push("lookup"),"12345678");
-  onCode(()=>true,{validCode:()=>false},()=>events.push("beep"),()=>events.push("lookup"),"invalid");
-  assert.deepEqual(events,["beep","lookup"]);
+  const onCode=new Function("writable","K","beep","flashScan","lookup","code",handler);
+  onCode(()=>true,{validCode:()=>true},()=>events.push("beep"),()=>events.push("flash"),()=>events.push("lookup"),"12345678");
+  assert.deepEqual(events,["beep","flash","lookup"]);
+  onCode(()=>false,{validCode:()=>true},()=>events.push("beep"),()=>events.push("flash"),()=>events.push("lookup"),"12345678");
+  onCode(()=>true,{validCode:()=>false},()=>events.push("beep"),()=>events.push("flash"),()=>events.push("lookup"),"invalid");
+  assert.deepEqual(events,["beep","flash","lookup"]);
   const add=js.match(/function addProduct\(p\) \{([\s\S]*?)\n  \}/)[1];
   assert.doesNotMatch(add,/beep\(/);
 });

@@ -5,8 +5,9 @@ const vm = require("node:vm");
 const fs = require("node:fs");
 const path = require("node:path");
 const source = fs.readFileSync(path.join(__dirname, "../games/mag/scanner.js"), "utf8");
-function fixture({ permissionError, fallback = false, frame = true } = {}) {
-  const messages = [], requests = [], timers = new Map();
+const Barcode = require("../games/mag/barcode.js");
+function fixture({ permissionError, fallback = false, frame = true, matrixRaw, native = false } = {}) {
+  const messages = [], requests = [], codes = [], timers = new Map();
   let stopped = 0, draws = 0, time = 0, id = 0;
   const previewArgs = [], scanArgs = [];
   const track = { muted: false, stop() { stopped++; }, addEventListener() {} };
@@ -14,7 +15,10 @@ function fixture({ permissionError, fallback = false, frame = true } = {}) {
   const video = { readyState: frame ? 2 : 0, videoWidth: frame ? 1280 : 0, videoHeight: frame ? 720 : 0, clientWidth: 240, clientHeight: 100, currentTime: 0, play: async () => {}, pause() {}, srcObject: null };
   const preview = { hidden: true, getContext: () => ({ drawImage(...args) { draws++; previewArgs.push(args.slice(1)); }, clearRect() {} }) };
   const sandbox = {
-    module: { exports: {} }, window: {}, performance: { now: () => time },
+    module: { exports: {} }, window: native ? { BarcodeDetector: class {
+      static async getSupportedFormats() { return ["data_matrix"]; }
+      async detect() { return [{format:"data_matrix",rawValue:matrixRaw}]; }
+    } } : {}, performance: { now: () => time },
     document: { createElement: () => ({ getContext: () => ({ drawImage(...args) { scanArgs.push(args.slice(1)); }, getImageData() { return {}; } }) }) },
     navigator: { mediaDevices: { async getUserMedia(options) {
       requests.push(options);
@@ -22,13 +26,14 @@ function fixture({ permissionError, fallback = false, frame = true } = {}) {
       if (fallback && requests.length === 1) throw { name: "OverconstrainedError" };
       return stream;
     } } },
-    MagBarcode: { gate: () => ({ accept: () => false }), decodeImage: () => null }, MagCatalog: {},
+    MagBarcode: { ...Barcode, decodeImage: () => null }, MagCatalog: {normalize: s=>s},
+    ...(matrixRaw && !native ? {MagMatrix:{load:async()=>({decode:()=>matrixRaw})}} : {}),
     setTimeout(fn, ms) { timers.set(++id, {fn, at: time + ms}); return id; },
     clearTimeout(key) { timers.delete(key); },
   };
   vm.runInNewContext(source, sandbox);
-  const scanner = sandbox.module.exports.create(video, { preview, allowed: () => true, onCode() {}, onStatus(text, phase) { messages.push({text,phase}); } });
-  return { scanner, messages, requests, video, preview, previewArgs, scanArgs, get stopped() { return stopped; }, get draws() { return draws; },
+  const scanner = sandbox.module.exports.create(video, { preview, allowed: () => true, onCode(code) { codes.push(code); }, onStatus(text, phase) { messages.push({text,phase}); } });
+  return { scanner, messages, requests, codes, video, preview, previewArgs, scanArgs, get stopped() { return stopped; }, get draws() { return draws; },
     async advance(ms) { const target = time+ms; for (;;) { const next = [...timers.entries()].sort((a,b)=>a[1].at-b[1].at)[0]; if (!next || next[1].at>target) break; timers.delete(next[0]); time=next[1].at; next[1].fn(); await Promise.resolve(); } time=target; }
   };
 }
@@ -97,4 +102,18 @@ test("preview and scan use the same visible crop after rotating the device", asy
   near(nextScan[3], next[3] * 0.65);
   assert.ok(next[1] > 0);
   f.scanner.stop();
+});
+
+test("native and fallback medicine scans emit only CIP13 and suppress repeated reads", async () => {
+  for (const native of [true,false]) {
+    const f=fixture({native,matrixRaw:"]d201034009300001201728123110LOT\x1d21SERIAL"});
+    await f.scanner.start();
+    for(let i=0;i<12;i++)await Promise.resolve();
+    f.video.currentTime=0.2;
+    await f.advance(400);
+    for(let i=0;i<12;i++)await Promise.resolve();
+    assert.equal(f.codes.length,1);
+    assert.equal(f.codes[0],"3400930000120");
+    f.scanner.stop();
+  }
 });

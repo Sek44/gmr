@@ -17,6 +17,17 @@ const MagProductApi = (() => {
     if(/fruit|vegetable|légume/.test(s))return "Fruits et légumes";
     return "Épicerie";
   }
+  function medicineFromResponse(data, code, sourceDate, catalogue = MagCatalog) {
+    const items = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [data];
+    for (const item of items) {
+      const box = Array.isArray(item?.presentation) && item.presentation.find(p => String(p.cip13) === code);
+      if (!box || typeof item.elementPharmaceutique !== "string" || !item.elementPharmaceutique.trim()) continue;
+      const name = [item.elementPharmaceutique.trim(), String(box.libelle || "").trim()].filter(Boolean).join(" — ");
+      return { id:code, code, name:name.slice(0,150), category:"Médicaments",
+        price:catalogue.estimate(code,"Médicaments"), source:"bdpm", sourceDate };
+    }
+    return null;
+  }
   function create(fetcher=fetch, clock=()=>Date.now()) {
     const inFlight=new Map(), cache=new Map(), calls=[];
     async function request(code,source,base) {
@@ -45,7 +56,34 @@ const MagProductApi = (() => {
       } catch { return {kind:"unavailable"}; }
       finally {clearTimeout(timeout);}
     }
+    async function requestMedicine(code) {
+      const now = clock();
+      while (calls.length && now - calls[0] >= 60000) calls.shift();
+      if (calls.length >= 12) return {kind:"limited"};
+      calls.push(now);
+      const ctrl = new AbortController(), timeout = setTimeout(() => ctrl.abort(), 4500);
+      try {
+        const url = new URL("https://medicaments-api.giygas.dev/v1/medicaments");
+        url.searchParams.set("cip", code);
+        const response = await fetcher(url.href, {signal:ctrl.signal, credentials:"omit", referrerPolicy:"no-referrer"});
+        if (response.status === 404) return {kind:"missing"};
+        if (!response.ok) return {kind:"unavailable"};
+        const data = await response.json();
+        const modified = response.headers?.get("Last-Modified");
+        const sourceDate = modified && Number.isFinite(Date.parse(modified)) ?
+          new Date(modified).toISOString().slice(0,10) :
+          "consulté le " + new Date(now).toISOString().slice(0,10);
+        const product = medicineFromResponse(data,code,sourceDate);
+        return product ? {kind:"found",product} : {kind:"missing"};
+      } catch { return {kind:"unavailable"}; }
+      finally { clearTimeout(timeout); }
+    }
     async function run(code) {
+      if (MagCatalog.isMedicineCode(code)) {
+        const result = await requestMedicine(code);
+        if (result.kind === "found") cache.set(code,result);
+        return result;
+      }
       let result=await request(code,...endpoints[0]);
       if(result.kind==="missing")result=await request(code,...endpoints[1]);
       if(result.kind==="found"||result.kind==="missing")cache.set(code,result);
@@ -61,6 +99,6 @@ const MagProductApi = (() => {
     }
     return {lookup};
   }
-  return {create,category};
+  return {create,category,medicineFromResponse};
 })();
 if(typeof module!=="undefined")module.exports=MagProductApi;

@@ -1,7 +1,7 @@
 "use strict";
 const MagCatalog = (() => {
   const key = "gmr:v1:mag:catalog";
-  const categories = ["Premiers soins", "Hygiène", "Soins du corps", "Dentaire", "Bébé", "Accessoires", "Compléments", "Autre",
+  const categories = ["Médicaments", "Premiers soins", "Hygiène", "Soins du corps", "Dentaire", "Bébé", "Accessoires", "Compléments", "Autre",
     "Épicerie", "Fruits et légumes", "Boulangerie", "Boissons", "Produits frais", "Maison"];
   const legacyDefaults = [
     ["pain", "Baguette", "Boulangerie", 120], ["pomme", "Pomme", "Fruits et légumes", 65],
@@ -25,6 +25,7 @@ const MagCatalog = (() => {
     // EAN-13 starting with 0 is equivalent to UPC-A.
     return /^0\d{12}$/.test(s) ? s.slice(1) : s;
   }
+  function isMedicineCode(code) { return /^3400\d{9}$/.test(code); }
   function validCode(code) { return /^\d{4,14}$/.test(code); }
   function validProduct(p) {
     return p && typeof p.id === "string" && typeof p.code === "string" &&
@@ -32,7 +33,7 @@ const MagCatalog = (() => {
       categories.includes(p.category) && Number.isSafeInteger(p.price) &&
       p.price >= 0 && p.price <= 999999 &&
       (p.code === "" ? p.id.startsWith("local:") : validCode(p.code) && p.id === normalize(p.code)) &&
-      ["local", "off", "opf"].includes(p.source);
+      ["local", "off", "opf", "bdpm"].includes(p.source);
   }
   function create(storage) {
     let products = new Map(defaults.map(p => [p.id, { ...p }]));
@@ -69,11 +70,11 @@ const MagCatalog = (() => {
   }
   function estimate(code, category) {
     const ranges = { "Épicerie": [120, 550], "Fruits et légumes": [50, 200], "Boulangerie": [90, 350],
-      "Boissons": [80, 350], "Produits frais": [120, 450], "Hygiène": [180, 650], "Maison": [200, 800], "Premiers soins": [200, 750], "Soins du corps": [350, 1200], "Dentaire": [200, 650], "Bébé": [200, 900], "Accessoires": [250, 1500], "Compléments": [400, 1400], "Autre": [100, 600] };
+      "Boissons": [80, 350], "Produits frais": [120, 450], "Hygiène": [180, 650], "Maison": [200, 800], "Premiers soins": [200, 750], "Soins du corps": [350, 1200], "Dentaire": [200, 650], "Bébé": [200, 900], "Accessoires": [250, 1500], "Compléments": [400, 1400], "Médicaments": [250, 1200], "Autre": [100, 600] };
     const [min, max] = ranges[category] || ranges.Autre;
     let hash = 0; for (const ch of String(code)) hash = (Math.imul(hash, 31) + ch.charCodeAt(0)) >>> 0;
     return min + 5 * (hash % (1 + Math.floor((max - min) / 5)));
   }
-  return { key, categories, normalize, validCode, validProduct, create, estimate };
+  return { key, categories, normalize, isMedicineCode, validCode, validProduct, create, estimate };
 })();
 if (typeof module !== "undefined") module.exports = MagCatalog;

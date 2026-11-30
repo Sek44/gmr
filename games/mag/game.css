@@ -55,6 +55,18 @@
   object-fit: cover; object-position: center; display: block;
 }
 .mag-camera-image canvas { background: #123c2a; }
+.mag-scan-feedback {
+  position: absolute; inset: 0; z-index: 2; display: grid; place-items: center;
+  pointer-events: none; opacity: 0; border: 3px solid #35e67b;
+  background: #12a94b38; color: white; border-radius: 6px;
+}
+.mag-scan-feedback span {
+  display: flex; align-items: center; gap: 5px; background: #08783f;
+  border-radius: 999px; padding: 5px 10px; font-size: 13px; font-weight: 750;
+}
+.mag-scan-feedback svg { width: 20px; height: 20px; }
+.mag-scan-feedback.is-read { animation: mag-scan-confirm 650ms ease-out both; }
+@keyframes mag-scan-confirm { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
 .mag-camera-direct { font-size: 12px; color: #167447; text-align: center; }
 /* These percentages match scanner.js geometry(). */
 .mag-target { position: absolute; inset: 17.5% 5%; pointer-events: none; }

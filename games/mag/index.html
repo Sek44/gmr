@@ -18,6 +18,7 @@
           ["script", "./checkout.js"],
           ["script", "./catalog.js"],
           ["script", "./barcode.js"],
+          ["script", "./matrix.js"],
           ["script", "./scanner.js"],
           ["script", "./product-api.js"],
           ["script", "./game.js"],
@@ -52,19 +53,20 @@
               <video id="video" muted autoplay playsinline webkit-playsinline aria-label="Aperçu de la caméra"></video>
               <canvas id="camera-preview" hidden aria-label="Aperçu de la caméra"></canvas>
               <div class="mag-target" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+              <div id="scan-feedback" class="mag-scan-feedback" aria-hidden="true"><span><svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg> Code lu</span></div>
             </div>
             <span id="scan-status" role="status">Active la caméra pour scanner.</span>
           </div>
           <a id="camera-direct" class="mag-camera-direct" href="./" target="_top" hidden>Réessayer hors du plein écran</a>
           <form id="code-form" class="mag-inline-form">
-            <input id="code" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Code-barres" aria-label="Code-barres">
+            <input id="code" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Code-barres / CIP13" aria-label="Code-barres ou CIP13">
             <button type="submit">Ajouter</button>
           </form>
           <div id="last-product" class="mag-last" aria-live="polite">Prêt à scanner</div>
           <div class="mag-section-heading"><h2>Rayons de l’officine</h2><button id="new-product" type="button">+ Produit</button></div>
           <input id="search" type="search" autocomplete="off" placeholder="Rechercher un produit…" aria-label="Rechercher dans le catalogue">
           <div id="products" class="mag-catalogue"></div>
-          <p class="mag-credit">Données : <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> · <a href="https://world.openproductsfacts.org/" target="_blank" rel="noopener">Open Products Facts</a> (ODbL). Prix fictifs.</p>
+          <p class="mag-credit">Données : <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> · <a href="https://world.openproductsfacts.org/" target="_blank" rel="noopener">Open Products Facts</a> (ODbL) · <a href="https://base-donnees-publique.medicaments.gouv.fr/" target="_blank" rel="noopener">BDPM</a> via <a href="https://medicaments-api.giygas.dev/" target="_blank" rel="noopener">API Médicaments FR</a>. Prix fictifs.</p>
         </section>
         <section class="mag-panel mag-ticket" aria-labelledby="ticket-title">
           <div class="mag-section-heading"><h2 id="ticket-title">Panier patient</h2><span id="count">0 article</span></div>

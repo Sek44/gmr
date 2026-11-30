@@ -10,7 +10,7 @@ Objectif : simuler une caisse de magasin tactile avec de vrais articles et de la
 - [ ] **MAG5 — Validation des services produits.** Le client Open Food Facts / Open Products Facts et la saisie manuelle de secours sont implémentés. Vérifier en navigateur les CORS, l'identification de l'application, les conditions d'usage et la couverture réelle. Adapter l'intégration si nécessaire.
 - [ ] **MAG6 — Validation GMR.** L'icône, le catalogue, les services communs et le crédit sont intégrés. Vérifier sur appareil le plein écran, le tactile, les orientations, le blocage du crédit, la sauvegarde et la reprise ; exécuter la suite de tests complète.
 
-- [ ] **MAG10 — Codes de médicaments français.** Étudier la lecture GS1 DataMatrix par BarcodeDetector et un secours local compatible (ZXing). Extraire le CIP13 du GTIN-14 (AI 01), ignorer les données de sérialisation, et rechercher le nom de la présentation dans la Base de données publique des médicaments (BDPM) via un index statique. Préserver les tarifs fictifs éditables et la TVA de simulation. Ne pas effectuer de vérification ou de dispensation réelle.
+- [ ] **MAG10 — Codes de médicaments français.** La lecture native GS1 DataMatrix, le secours ZXing versionné, l’extraction CIP13 et la recherche via API Médicaments FR (BDPM) sont intégrés. Valider sur boîtes réelles, sur Brave et sur anciens appareils ; remplacer le CDN par un bundle local et étudier un index BDPM statique hors ligne. Préserver les tarifs fictifs éditables et la TVA de simulation. Ne pas effectuer de vérification ou de dispensation réelle.
 
 ## Évolutions après la première version
 

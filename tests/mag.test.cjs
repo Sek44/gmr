@@ -98,3 +98,28 @@ test("MAG pharmacy defaults replace only untouched legacy grocery shortcuts", ()
   assert.equal(API.category({product_name_fr:"Dentifrice"}),"Dentaire");
   assert.equal(API.category({product_name_fr:"Pansements adhésifs"}),"Premiers soins");
 });
+
+test("MAG extracts only a valid French CIP13 from a medicine DataMatrix", () => {
+  const cip="3400930000120", gtin="0"+cip;
+  assert.equal(B.checksum(cip),true);
+  assert.equal(B.medicineCode("]d2"+"01"+gtin+"1728123110LOT123\x1d21SERIAL"),cip);
+  assert.equal(B.medicineCode("(01)"+gtin+"(17)281231(10)LOT123"),cip);
+  assert.equal(B.medicineCode("\x1d01"+gtin+"21SERIAL"),cip);
+  assert.equal(B.medicineCode(cip),cip);
+  assert.equal(B.medicineCode("01"+gtin.slice(0,-1)+"1"),null);
+  assert.equal(B.medicineCode("21SERIAL01"+gtin),null);
+  assert.equal(K.isMedicineCode(cip),true);
+});
+test("MAG matches the exact BDPM presentation and retains fictional price", () => {
+  const code="3400930000120";
+  {
+    const payload=[{elementPharmaceutique:"Médicament de test",presentation:[{cip13:1,libelle:"Autre boîte"},{cip13:Number(code),libelle:"Boîte test",prix:999}]}];
+    const p=API.medicineFromResponse(payload,code,"2026-11-30",K);
+    assert.equal(p.code,code);
+    assert.equal(p.name,"Médicament de test — Boîte test");
+    assert.equal(p.price,K.estimate(code,"Médicaments"));
+    assert.equal(p.source,"bdpm");
+    assert.equal(K.validProduct(p),true);
+    assert.equal(API.medicineFromResponse(payload,"3400930000121","",K),null);
+  }
+});

@@ -46,7 +46,7 @@ const MagScanner = (() => {
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     const previewCtx = preview?.getContext("2d");
     const gate = MagBarcode.gate();
-    const formats = ["ean_13", "ean_8", "upc_a", "upc_e"];
+    const formats = ["ean_13", "ean_8", "upc_a", "upc_e", "data_matrix"];
     function stop() {
       generation++; active = false; starting = false;
       clearTimeout(scanTimer); clearTimeout(previewTimer);
@@ -154,16 +154,28 @@ const MagScanner = (() => {
           previewTimer = setTimeout(drawPreview, 100);
         }
         drawPreview();
-        let detector = null;
+        let detector = null, nativeMatrix = false;
         try {
           if ("BarcodeDetector" in window) {
             const supported = await deadline(window.BarcodeDetector.getSupportedFormats(), 1500, "DetectorTimeout");
             const chosen = formats.filter(f => supported.includes(f));
             if (chosen.length) detector = new window.BarcodeDetector({ formats: chosen });
+            nativeMatrix = chosen.includes("data_matrix");
           }
         } catch { /* Local scanline decoder remains available. */ }
         if (!current(token) || !active) return;
-        onStatus(detector ? "Présente le code-barres" : "Aligne le code horizontalement dans le cadre", "ready");
+        let matrixReader = null, matrixLoading = false;
+        function ensureMatrix() {
+          if (matrixReader || matrixLoading || nativeMatrix || typeof MagMatrix === "undefined") return;
+          matrixLoading = true;
+          MagMatrix.load().then(reader => {
+            if (!current(token) || !active) return;
+            matrixReader = reader;
+            onStatus(reader ? "Code-barres ou DataMatrix" : "DataMatrix indisponible : saisis le CIP13.", "ready");
+          });
+        }
+        ensureMatrix();
+        onStatus(nativeMatrix ? "Code-barres ou DataMatrix" : "Présente le code dans le cadre", "ready");
         async function scan() {
           if (!current(token) || !active) return;
           let code = null;
@@ -180,10 +192,19 @@ const MagScanner = (() => {
               if (detector) {
                 try {
                   const results = await deadline(detector.detect(canvas), 1200, "DetectorTimeout");
-                  code = results[0]?.rawValue || null;
-                } catch { detector = null; }
+                  for (const result of results) {
+                    const value = result.rawValue;
+                    const candidate = MagBarcode.medicineCode(value) ||
+                      (result.format !== "data_matrix" && /^\d{4,14}$/.test(value || "") ? value : null);
+                    if (candidate) { code = candidate; break; }
+                  }
+                } catch { detector = null; nativeMatrix = false; ensureMatrix(); }
               }
-              if (!code) code = MagBarcode.decodeImage(ctx.getImageData(0, 0, canvas.width, canvas.height));
+              if (!code) {
+                const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                code = MagBarcode.decodeImage(image);
+                if (!code && matrixReader) code = MagBarcode.medicineCode(matrixReader.decode(image));
+              }
             }
             if (!current(token) || !active) return;
             const normalized = code ? MagCatalog.normalize(code) : null;

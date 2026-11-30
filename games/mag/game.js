@@ -20,6 +20,7 @@
     onCode: code => {
       if (!writable() || !K.validCode(code)) return;
       beep();
+      flashScan();
       lookup(code);
     },
     onStatus: (text, phase) => {
@@ -72,6 +73,12 @@
         if (performance.now() - requested < 500) play();
       }).catch(() => {});
     }
+  }
+  function flashScan() {
+    const feedback = $("scan-feedback");
+    feedback.classList.remove("is-read");
+    void feedback.offsetWidth;
+    feedback.classList.add("is-read");
   }
   function status(message) { $("message").textContent=message; }
   function persist() { if(!binding.changed())status("Sauvegarde indisponible."); }
@@ -132,6 +139,11 @@
     for(const p of items) {
       const tile=el("div","mag-product-tile"), add=button(p.name,"mag-add",()=>addProduct(p),"Ajouter "+p.name);
       add.append(el("small","mag-product-category",p.category), el("small","",C.format(p.price)));
+      if (p.source === "bdpm") {
+        const source = "BDPM · " + (p.sourceDate || "date indisponible");
+        add.title = source;
+        add.append(el("small", "mag-product-category", source));
+      }
       const edit=button("✎","mag-edit",()=>openProduct({product:p}),"Modifier "+p.name);
       add.disabled=edit.disabled=!writable();tile.append(add,edit);parent.append(tile);
     }
@@ -200,8 +212,8 @@
     $("product-code").value=product?.code??code;
     $("product-code").readOnly=Boolean(product||code);
     $("product-name").value=product?.name??"";
-    $("product-category").value=product?.category??"Autre";
-    $("product-price").value=((product?.price??K.estimate(code||"local","Autre"))/100).toFixed(2).replace(".",",");
+    $("product-category").value=product?.category??(K.isMedicineCode(code)?"Médicaments":"Autre");
+    $("product-price").value=((product?.price??K.estimate(code||"local",K.isMedicineCode(code)?"Médicaments":"Autre"))/100).toFixed(2).replace(".",",");
     $("product-error").textContent="";$("save-product").textContent=add?"Enregistrer et ajouter":"Enregistrer";
     $("product-dialog").showModal();render();
   }
@@ -218,7 +230,7 @@
     if((code&&!K.validCode(code))||!name||!C.validPrice(price)){$("product-error").textContent="Vérifie le code, le nom et le prix (0 à 9 999,99 €).";return;}
     if(code&&!editProduct&&catalogue.get(code)){$("product-error").textContent="Ce code existe déjà. Modifie l’article depuis le catalogue.";return;}
     const id=editProduct?.id||(code||"local:"+(window.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2)));
-    const p={id,code,name,price,category:$("product-category").value,source:editProduct?.source||"local"};
+    const p={id,code,name,price,category:$("product-category").value,source:editProduct?.source||"local",...(editProduct?.sourceDate?{sourceDate:editProduct.sourceDate}:{})};
     let saved;try{saved=catalogue.put(p);}catch{$("product-error").textContent="Article invalide.";return;}
     const add=addAfterSave;dialogOpen=false;$("product-dialog").close();
     if(add)addProduct(p);else render();
