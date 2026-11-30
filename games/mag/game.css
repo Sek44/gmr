@@ -121,7 +121,26 @@
 .mag .gmr-play-status { position: absolute; top: auto; bottom: 3px; left: 8px; right: auto; font-size: 10px; pointer-events: none; }
 .mag-paused { position: absolute; inset: 0; z-index: 5; background: #123c2ace; display: grid; place-items: center; }
 .mag-paused > div { background: #246742; padding: 28px; border-radius: 10px; display: grid; gap: 16px; text-align: center; }
-.mag-dialog { border: 0; border-radius: 12px; background: #f6fbf7; color: #204d35; width: min(420px,94vw); max-height: 92dvh; padding: 16px; }
+.mag-dialog {
+  box-sizing: border-box; border: 0; border-radius: 12px; background: #f6fbf7;
+  color: #204d35; width: min(420px,94vw); max-height: 92dvh;
+  padding: 16px; overflow: auto; overscroll-behavior: contain; scroll-padding: 10px;
+}
+.mag-dialog.mag-viewport-fitted {
+  position: fixed; inset: auto; margin: 0;
+  top: var(--mag-dialog-top); left: var(--mag-dialog-center);
+  transform: translateX(-50%);
+  width: min(420px, var(--mag-dialog-width));
+  max-width: none; max-height: var(--mag-dialog-height);
+}
+.mag-dialog.mag-viewport-compact { padding: 8px; }
+.mag-dialog.mag-viewport-compact form { gap: 5px; }
+.mag-dialog.mag-viewport-compact h2 { font-size: 17px; }
+.mag-dialog.mag-viewport-compact label { gap: 2px; }
+.mag-dialog.mag-viewport-compact input, .mag-dialog.mag-viewport-compact select {
+  min-height: 32px; padding: 4px 7px; font-size: 16px;
+}
+.mag-dialog #dialog-title:focus { outline: none; }
 .mag-dialog::backdrop { background: #123c2abd; }
 .mag-dialog form { display: grid; gap: 10px; }
 .mag-dialog label { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }

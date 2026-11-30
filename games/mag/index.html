@@ -2,7 +2,7 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
     <title>Ma pharmacie — GMR</title>
     <script>
       // The homepage refresh token is propagated to all entry assets.
@@ -21,6 +21,7 @@
           ["script", "./matrix.js"],
           ["script", "./scanner.js"],
           ["script", "./product-api.js"],
+          ["script", "./dialog-viewport.js"],
           ["script", "./game.js"],
         ];
         for (const [kind, file] of resources) {
@@ -100,9 +101,9 @@
       </div>
       <div id="paused" class="mag-paused" hidden><div><h2>Caisse en pause</h2><button id="resume" type="button">Reprendre</button></div></div>
     </main>
-    <dialog id="product-dialog" class="mag-dialog">
+    <dialog id="product-dialog" class="mag-dialog" aria-labelledby="dialog-title">
       <form id="product-form">
-        <h2 id="dialog-title">Nouveau produit</h2>
+        <h2 id="dialog-title" tabindex="-1" autofocus>Nouveau produit</h2>
         <p id="dialog-message"></p>
         <label>Code-barres (facultatif)<input id="product-code" inputmode="numeric" maxlength="14" autocomplete="off"></label>
         <a id="product-web-search" class="mag-product-web-search" target="_blank" rel="noopener noreferrer" hidden>Rechercher ce code sur Internet ↗</a>

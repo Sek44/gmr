@@ -34,3 +34,10 @@ test("MAG offers a user-initiated external lookup on unknown product registratio
   assert.match(html,/id="product-web-search"[^>]*target="_blank"[^>]*rel="noopener noreferrer"[^>]*hidden/);
   assert.match(js,/K\.searchProductUrl\(\$\("product-code"\)\.value\)/);
 });
+
+test("MAG product dialog fits the visible keyboard viewport without autofocus on a text field",()=>{
+  assert.match(html,/interactive-widget=resizes-content/);
+  assert.match(html,/id="dialog-title" tabindex="-1" autofocus/);
+  assert.match(js,/MagDialogViewport\.attach/);
+  assert.match(js,/showModal\(\);\s*productViewport\.fit\(\)/);
+});

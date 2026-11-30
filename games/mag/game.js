@@ -217,7 +217,9 @@
     $("product-category").value=product?.category??(K.isMedicineCode(code)?"Médicaments":"Autre");
     $("product-price").value=((product?.price??K.estimate(code||"local",K.isMedicineCode(code)?"Médicaments":"Autre"))/100).toFixed(2).replace(".",",");
     $("product-error").textContent="";$("save-product").textContent=add?"Enregistrer et ajouter":"Enregistrer";
-    $("product-dialog").showModal();render();
+    $("product-dialog").showModal();
+    productViewport.fit();
+    render();
   }
   function updateProductSearch() {
     const link = $("product-web-search");
@@ -230,6 +232,7 @@
   $("product-category").onchange=()=>{
     if(!editProduct)$("product-price").value=(K.estimate($("product-code").value||$("product-name").value,$("product-category").value)/100).toFixed(2).replace(".",",");
   };
+  const productViewport = MagDialogViewport.attach($("product-dialog"), window);
   $("close-product").onclick=()=>$("product-dialog").close();
   $("product-dialog").addEventListener("close",()=>{
     dialogOpen=false;editProduct=null;addAfterSave=false;render();syncCamera();
