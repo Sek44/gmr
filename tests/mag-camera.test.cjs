@@ -8,26 +8,27 @@ const source = fs.readFileSync(path.join(__dirname, "../games/mag/scanner.js"), 
 function fixture({ permissionError, fallback = false, frame = true } = {}) {
   const messages = [], requests = [], timers = new Map();
   let stopped = 0, draws = 0, time = 0, id = 0;
+  const previewArgs = [], scanArgs = [];
   const track = { muted: false, stop() { stopped++; }, addEventListener() {} };
   const stream = { getTracks: () => [track], getVideoTracks: () => [track] };
-  const video = { readyState: frame ? 2 : 0, videoWidth: frame ? 1280 : 0, videoHeight: frame ? 720 : 0, currentTime: 0, play: async () => {}, pause() {}, srcObject: null };
-  const preview = { hidden: true, getContext: () => ({ drawImage() { draws++; }, clearRect() {} }) };
+  const video = { readyState: frame ? 2 : 0, videoWidth: frame ? 1280 : 0, videoHeight: frame ? 720 : 0, clientWidth: 240, clientHeight: 100, currentTime: 0, play: async () => {}, pause() {}, srcObject: null };
+  const preview = { hidden: true, getContext: () => ({ drawImage(...args) { draws++; previewArgs.push(args.slice(1)); }, clearRect() {} }) };
   const sandbox = {
     module: { exports: {} }, window: {}, performance: { now: () => time },
-    document: { createElement: () => ({ getContext: () => null }) },
+    document: { createElement: () => ({ getContext: () => ({ drawImage(...args) { scanArgs.push(args.slice(1)); }, getImageData() { return {}; } }) }) },
     navigator: { mediaDevices: { async getUserMedia(options) {
       requests.push(options);
       if (permissionError) throw { name: permissionError };
       if (fallback && requests.length === 1) throw { name: "OverconstrainedError" };
       return stream;
     } } },
-    MagBarcode: { gate: () => ({ accept: () => false }) }, MagCatalog: {},
+    MagBarcode: { gate: () => ({ accept: () => false }), decodeImage: () => null }, MagCatalog: {},
     setTimeout(fn, ms) { timers.set(++id, {fn, at: time + ms}); return id; },
     clearTimeout(key) { timers.delete(key); },
   };
   vm.runInNewContext(source, sandbox);
   const scanner = sandbox.module.exports.create(video, { preview, allowed: () => true, onCode() {}, onStatus(text, phase) { messages.push({text,phase}); } });
-  return { scanner, messages, requests, video, preview, get stopped() { return stopped; }, get draws() { return draws; },
+  return { scanner, messages, requests, video, preview, previewArgs, scanArgs, get stopped() { return stopped; }, get draws() { return draws; },
     async advance(ms) { const target = time+ms; for (;;) { const next = [...timers.entries()].sort((a,b)=>a[1].at-b[1].at)[0]; if (!next || next[1].at>target) break; timers.delete(next[0]); time=next[1].at; next[1].fn(); await Promise.resolve(); } time=target; }
   };
 }
@@ -68,4 +69,32 @@ test("camera does not announce ready before the first frame", async () => {
   await pending;
   assert.equal(f.messages.at(-1).phase, "error");
   assert.equal(f.stopped, 1);
+});
+
+test("preview and scan use the same visible crop after rotating the device", async () => {
+  const f = fixture();
+  await f.scanner.start();
+  function near(actual, expected) {
+    assert.ok(Math.abs(actual - expected) < 0.001, actual + " vs " + expected);
+  }
+  const first = f.previewArgs.at(-1), scan = f.scanArgs.at(-1);
+  near(first[2] / first[3], 240 / 100);
+  near(scan[0], first[0] + first[2] * 0.05);
+  near(scan[1], first[1] + first[3] * 0.175);
+  near(scan[2], first[2] * 0.9);
+  near(scan[3], first[3] * 0.65);
+  f.video.videoWidth = 720;
+  f.video.videoHeight = 1280;
+  f.video.clientWidth = 180;
+  f.video.clientHeight = 135;
+  f.video.currentTime = 0.2;
+  await f.advance(200);
+  const next = f.previewArgs.at(-1), nextScan = f.scanArgs.at(-1);
+  near(next[2] / next[3], 180 / 135);
+  near(nextScan[0], next[0] + next[2] * 0.05);
+  near(nextScan[1], next[1] + next[3] * 0.175);
+  near(nextScan[2], next[2] * 0.9);
+  near(nextScan[3], next[3] * 0.65);
+  assert.ok(next[1] > 0);
+  f.scanner.stop();
 });

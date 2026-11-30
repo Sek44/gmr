@@ -26,6 +26,19 @@ const MagScanner = (() => {
   function canRetry(error) {
     return ["OverconstrainedError", "NotFoundError", "NotReadableError", "AbortError", "TrackStartError"].includes(error?.name);
   }
+  // Match CSS object-fit: cover, then select the same central 90% x 65%
+  // region as the visible targeting frame. Coordinates are source pixels.
+  function geometry(w, h, viewWidth, viewHeight) {
+    if (!(w > 0 && h > 0)) return null;
+    const aspect = viewWidth > 0 && viewHeight > 0 ? viewWidth / viewHeight : w / h;
+    const width = Math.min(w, h * aspect);
+    const height = Math.min(h, w / aspect);
+    const x = (w - width) / 2, y = (h - height) / 2;
+    return {
+      visible: { x, y, width, height },
+      scan: { x: x + width * 0.05, y: y + height * 0.175, width: width * 0.9, height: height * 0.65 },
+    };
+  }
   function create(video, { onCode, onStatus, allowed, preview }) {
     let generation = 0, stream = null, scanTimer = null, previewTimer = null;
     let active = false, starting = false;
@@ -55,6 +68,9 @@ const MagScanner = (() => {
       })]).finally(() => clearTimeout(timer));
     }
     function hasFrame() { return video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0; }
+    function frameGeometry() {
+      return geometry(video.videoWidth, video.videoHeight, video.clientWidth, video.clientHeight);
+    }
     function waitForFrame(token) {
       const start = performance.now();
       return new Promise((resolve, reject) => {
@@ -114,18 +130,22 @@ const MagScanner = (() => {
         onStatus("Présente le code-barres", "ready");
         // Some mobile fullscreen video layers fail to composite. Render the
         // same live frame into a small canvas, independently of detection.
-        let lastTime = -1, lastFrame = performance.now();
+        let lastTime = -1, lastView = "", lastFrame = performance.now();
         function drawPreview() {
           if (!current(token) || !active) { if (token === generation) stop(); return; }
           const now = performance.now();
-          if (hasFrame() && video.currentTime !== lastTime && !track.muted) {
-            lastTime = video.currentTime; lastFrame = now;
+          const viewKey = [video.clientWidth, video.clientHeight, video.videoWidth, video.videoHeight].join(":");
+          if (hasFrame() && !track.muted && (video.currentTime !== lastTime || viewKey !== lastView)) {
+            if (video.currentTime !== lastTime) lastFrame = now;
+            lastTime = video.currentTime; lastView = viewKey;
             if (previewCtx) {
               try {
-                const w = Math.min(480, video.videoWidth);
-                const h = Math.max(1, Math.round(w * video.videoHeight / video.videoWidth));
+                const region = frameGeometry().visible;
+                const scale = Math.min(1, 480 / Math.max(region.width, region.height));
+                const w = Math.max(1, Math.round(region.width * scale));
+                const h = Math.max(1, Math.round(region.height * scale));
                 if (preview.width !== w || preview.height !== h) { preview.width = w; preview.height = h; }
-                previewCtx.drawImage(video, 0, 0, w, h);
+                previewCtx.drawImage(video, region.x, region.y, region.width, region.height, 0, 0, w, h);
                 preview.hidden = false;
               } catch { preview.hidden = true; }
             }
@@ -149,11 +169,14 @@ const MagScanner = (() => {
           let code = null;
           try {
             if (hasFrame() && ctx) {
-              const w = video.videoWidth, h = video.videoHeight;
-              const sw = Math.floor(w * 0.9), sh = Math.floor(h * 0.65);
-              canvas.width = Math.min(1000, sw);
-              canvas.height = Math.max(1, Math.round(sh * canvas.width / sw));
-              ctx.drawImage(video, (w-sw)/2, (h-sh)/2, sw, sh, 0, 0, canvas.width, canvas.height);
+              const region = frameGeometry().scan;
+              const scale = Math.min(1, 1000 / Math.max(region.width, region.height));
+              const width = Math.max(1, Math.round(region.width * scale));
+              const height = Math.max(1, Math.round(region.height * scale));
+              if (canvas.width !== width || canvas.height !== height) {
+                canvas.width = width; canvas.height = height;
+              }
+              ctx.drawImage(video, region.x, region.y, region.width, region.height, 0, 0, width, height);
               if (detector) {
                 try {
                   const results = await deadline(detector.detect(canvas), 1200, "DetectorTimeout");
@@ -176,6 +199,6 @@ const MagScanner = (() => {
     }
     return { start, stop, get active() { return active || starting; } };
   }
-  return { create, errorMessage, canRetry };
+  return { create, errorMessage, canRetry, geometry };
 })();
 if (typeof module !== "undefined") module.exports = MagScanner;
