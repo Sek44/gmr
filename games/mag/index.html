@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Mon magasin — GMR</title>
+    <script>
+      // The homepage refresh token is propagated to all entry assets.
+      (() => {
+        const fresh = new URLSearchParams(location.search).get("gmr-refresh") || String(Date.now());
+        const resources = [
+          ["style", "../../shared/site.css"],
+          ["style", "./game.css"],
+          ["script", "../../shared/game-state.js"],
+          ["script", "../../shared/game-ui.js"],
+          ["script", "../../shared/app-confirm.js"],
+          ["script", "../../shared/play-time.js"],
+          ["script", "./checkout.js"],
+          ["script", "./catalog.js"],
+          ["script", "./barcode.js"],
+          ["script", "./scanner.js"],
+          ["script", "./product-api.js"],
+          ["script", "./game.js"],
+        ];
+        for (const [kind, file] of resources) {
+          const url = new URL(file, location.href);
+          url.searchParams.set("gmr-refresh", fresh);
+          if (kind === "style") document.write('<link rel="stylesheet" href="' + url.href + '">');
+          else document.write('<scr' + 'ipt defer src="' + url.href + '"></scr' + 'ipt>');
+        }
+      })();
+    </script>
+  </head>
+  <body class="mag-body">
+    <main id="mag" class="mag">
+      <header class="mag-header">
+        <div class="mag-brand">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 12h24v16H4z" fill="#d7e9e8"/><path d="M2 12l4-9h20l4 9z" fill="#60c7b0"/><path d="M9 15h6v13H9zm10 0h6v7h-6z" fill="#16483f"/></svg>
+          <div><h1>Mon magasin</h1><small>Caisse 01 · Jeu de simulation</small></div>
+        </div>
+        <nav class="mag-nav" aria-label="Navigation">
+          <button id="pause" type="button" aria-label="Mettre en pause">Pause</button>
+          <button id="fullscreen" type="button" aria-label="Plein écran">⛶</button>
+          <a id="home" class="icon-button" href="../../" aria-label="Accueil">⌂</a>
+        </nav>
+      </header>
+      <div class="mag-dashboard" id="dashboard">
+        <section class="mag-panel mag-ticket" aria-labelledby="ticket-title">
+          <div class="mag-section-heading"><h2 id="ticket-title">Ticket de caisse</h2><span id="count">0 article</span></div>
+          <div class="mag-ticket-head"><span>Article / prix unitaire</span><span>Qté</span><span>Montant</span></div>
+          <div id="lines" class="mag-lines" aria-label="Articles du panier"></div>
+          <div class="mag-total"><span>TOTAL À PAYER</span><strong id="total">0,00 €</strong></div>
+          <button id="cancel-cart" class="mag-secondary" type="button">Annuler le ticket</button>
+        </section>
+        <section class="mag-panel mag-products" aria-labelledby="products-title">
+          <div class="mag-section-heading"><h2 id="products-title">Articles</h2><button id="camera" type="button" class="mag-camera-button">Caméra</button></div>
+          <div class="mag-preview">
+            <video id="video" muted autoplay playsinline aria-label="Aperçu de la caméra"></video>
+            <div class="mag-target" aria-hidden="true"><svg viewBox="0 0 140 62"><path d="M2 18V2h22m92 0h22v16M2 44v16h22m92 0h22V44" fill="none" stroke="#72f3b8" stroke-width="2"/><path d="M8 31h124" stroke="#ff8275" stroke-width="1.5"/></svg></div>
+            <span id="scan-status" role="status">Active la caméra pour scanner.</span>
+          </div>
+          <form id="code-form" class="mag-inline-form">
+            <input id="code" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Code-barres" aria-label="Code-barres">
+            <button type="submit">Ajouter</button>
+          </form>
+          <div id="last-product" class="mag-last" aria-live="polite">Prêt à scanner</div>
+          <div class="mag-section-heading"><h2>Catalogue</h2><button id="new-product" type="button">+ Article</button></div>
+          <input id="search" type="search" autocomplete="off" placeholder="Rechercher un article…" aria-label="Rechercher dans le catalogue">
+          <div id="products" class="mag-catalogue"></div>
+          <p class="mag-credit">Données : <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a> · <a href="https://world.openproductsfacts.org/" target="_blank" rel="noopener">Open Products Facts</a> (ODbL). Prix fictifs.</p>
+        </section>
+        <section class="mag-panel mag-payment" aria-labelledby="payment-title">
+          <div class="mag-section-heading"><h2 id="payment-title">Encaissement</h2><span>Espèces</span></div>
+          <div class="mag-amount"><label for="cash">Espèces reçues (€)</label><input id="cash" inputmode="decimal" autocomplete="off" maxlength="9" placeholder="0,00"></div>
+          <div id="balance-box" class="mag-balance"><span id="balance-label">Monnaie à rendre</span><strong id="balance">0,00 €</strong></div>
+          <div id="keypad" class="mag-keypad" aria-label="Pavé numérique"></div>
+          <div class="mag-notes" aria-label="Billets">
+            <button type="button" data-note="500">5 €</button><button type="button" data-note="1000">10 €</button>
+            <button type="button" data-note="2000">20 €</button><button type="button" data-note="5000">50 €</button>
+            <button type="button" data-note="10000">100 €</button><button type="button" data-note="20000">200 €</button>
+          </div>
+          <button id="exact" type="button" class="mag-secondary">Montant exact</button>
+          <button id="pay" class="mag-pay" type="button">Encaisser</button>
+          <button id="next" type="button" class="mag-next" hidden>Nouveau client</button>
+          <div id="message" role="status" class="mag-message"></div>
+        </section>
+      </div>
+      <div id="paused" class="mag-paused" hidden><div><h2>Caisse en pause</h2><button id="resume" type="button">Reprendre</button></div></div>
+    </main>
+    <dialog id="product-dialog" class="mag-dialog">
+      <form id="product-form">
+        <h2 id="dialog-title">Nouvel article</h2>
+        <p id="dialog-message"></p>
+        <label>Code-barres (facultatif)<input id="product-code" inputmode="numeric" maxlength="14" autocomplete="off"></label>
+        <label>Nom de l’article<input id="product-name" maxlength="150" required autocomplete="off"></label>
+        <label>Catégorie<select id="product-category"></select></label>
+        <label>Prix de vente fictif (€)<input id="product-price" inputmode="decimal" required maxlength="9"></label>
+        <p id="product-error" role="alert"></p>
+        <div class="mag-dialog-actions"><button id="close-product" type="button">Annuler</button><button id="save-product" type="submit">Enregistrer</button></div>
+      </form>
+    </dialog>
+  </body>
+</html>

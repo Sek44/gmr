@@ -1,5 +1,19 @@
 # MAG — Architecture actuelle
 
-Le périmètre `games/mag/` est initialisé avec sa documentation. Aucun point d'entrée HTML, module de jeu ou stockage métier n'est encore implémenté.
+Application statique HTML/CSS/JS sans serveur, compilation ni dépendance externe exécutable. Le point d'entrée `index.html` charge les styles partagés et locaux puis les scripts différés avec le paramètre `gmr-refresh`. La page est inscrite au catalogue GMR avec le plein écran demandé par l'hôte.
 
-Voir le [backlog](BACKLOG.md) pour les choix techniques proposés, à valider pendant la réalisation. Les conventions [GMR](../../../AGENTS.md) s'appliquent.
+## Modules
+
+- `game.js` : orchestration de l'interface, état du ticket, dialogues, arrêt/reprise du scanner et navigation. Réutilise GameState, GameUI, AppConfirm et GmrPlayTime.
+- `checkout.js` : panier, validation du paiement et formatage des montants. Calculs en centimes entiers. Les lignes conservent une copie du nom et du prix.
+- `catalog.js` : catalogue versionné v1 sous `gmr:v1:mag:catalog`, identification par code texte, articles locaux, recherche, estimation déterministe du prix par catégorie.
+- `barcode.js` : validation de la somme de contrôle, décodage EAN/UPC-A sur lignes horizontales et filtre de présentations répétées.
+- `scanner.js` : getUserMedia (caméra arrière préférée), recadrage central, BarcodeDetector après vérification des formats, secours local sans dépendance, cadence limitée. Les pistes vidéo sont arrêtées lors d'une pause, d'un dialogue, d'une recherche réseau, d'une perte de visibilité ou de crédit. Le secours local demande un code horizontal lisible ; sa robustesse réelle reste à mesurer.
+- `product-api.js` : recherches GET en lecture seule, champs limités, délais d'attente, limite combinée de 12 requêtes/minute, dédoublonnage et cache mémoire. Le catalogue persiste les produits identifiés. Les liens d'attribution sont visibles. Les requêtes tentent d'identifier MAG par User-Agent et paramètres d'application ; les navigateurs peuvent supprimer cet en-tête et les politiques CORS restent à valider en conditions réelles.
+- `game.css` et `assets/home-shop.svg` : présentation tactile et icône locale.
+
+La sauvegarde du panier utilise GameState (`gmr:v1:state:mag`, saveRevision 1). Les opérations asynchrones sont invalidées à la pause, à la navigation et à l'expiration du crédit. Le ticket encaissé n'est pas persistant. Le catalogue est indépendant du panier.
+
+## Limites actuelles
+
+Le décodeur local ne remplace pas la robustesse de ZXing ; aucun bundle ZXing n'est intégré. L'accès réel aux caméras et aux services externes doit être testé sur les appareils cibles. Les données Open Food Facts / Open Products Facts sont attribuées (ODbL) et ne sont pas redistribuées dans le dépôt.

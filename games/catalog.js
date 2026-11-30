@@ -17,5 +17,13 @@ window.GmrCatalog = Object.freeze({
       category: "Course 3D",
       artwork: "./games/gcv/assets/home-circuit.svg?v=20261114t",
     }),
+    Object.freeze({
+      id: "mag",
+      saveRevision: 1,
+      fullscreen: true,
+      title: "Mon magasin",
+      category: "Simulation",
+      artwork: "./games/mag/assets/home-shop.svg",
+    }),
   ]),
 });
