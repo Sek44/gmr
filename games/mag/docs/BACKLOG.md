@@ -7,7 +7,7 @@ Objectif : simuler une caisse de magasin tactile avec de vrais articles et de la
 ## Première version
 
 - [ ] **MAG4 — Validation caméra et secours.** Le scanner natif et le décodeur local EAN/UPC-A sont implémentés. Tester sur appareils cibles (orientation, faible éclairage, répétitions, permissions). Évaluer si un bundle ZXing local, épinglé et accompagné de sa licence, améliore suffisamment la lecture pour remplacer le secours local.
-- [ ] **MAG5 — Validation des services produits.** Le client Open Food Facts / Open Products Facts et la saisie manuelle de secours sont implémentés. Vérifier en navigateur les CORS, l'identification de l'application, les conditions d'usage et la couverture réelle. Adapter l'intégration si nécessaire.
+- [ ] **MAG5 — Validation des services produits.** Le client Open Beauty Facts / Open Food Facts / Open Products Facts et la saisie manuelle de secours sont implémentés. Vérifier en navigateur les CORS, l'identification de l'application, les conditions d'usage et la couverture réelle. Adapter l'intégration si nécessaire.
 - [ ] **MAG6 — Validation GMR.** L'icône, le catalogue, les services communs et le crédit sont intégrés. Vérifier sur appareil le plein écran, le tactile, les orientations, le blocage du crédit, la sauvegarde et la reprise ; exécuter la suite de tests complète.
 
 - [ ] **MAG10 — Codes de médicaments français.** La lecture native GS1 DataMatrix, le secours ZXing versionné, l’extraction CIP13 et la recherche via API Médicaments FR (BDPM) sont intégrés. Valider sur boîtes réelles, sur Brave et sur anciens appareils ; remplacer le CDN par un bundle local et étudier un index BDPM statique hors ligne. Préserver les tarifs fictifs éditables et la TVA de simulation. Ne pas effectuer de vérification ou de dispensation réelle.
@@ -22,6 +22,7 @@ Objectif : simuler une caisse de magasin tactile avec de vrais articles et de la
 
 - [BarcodeDetector](https://developer.mozilla.org/en-US/docs/Web/API/BarcodeDetector)
 - [ZXing browser](https://github.com/zxing-js/browser)
+- [Open Beauty Facts — API et export](https://support.openfoodfacts.org/help/en-gb/11-open-beauty-facts/101-where-can-i-find-the-open-beauty-facts-api-and-data-exports)
 - [Open Food Facts — lecture d'un produit](https://openfoodfacts.github.io/documentation/docs/Product-Opener/v2/products/get-product-by-code/)
 - [Open Prices](https://prices.openfoodfacts.org/api/docs)
 

@@ -123,3 +123,74 @@ test("MAG matches the exact BDPM presentation and retains fictional price", () =
     assert.equal(API.medicineFromResponse(payload,"3400930000121","",K),null);
   }
 });
+
+test("MAG looks up beauty products first and preserves them in the local catalogue", async () => {
+  const calls = [];
+  const code = "4006381333931";
+  const api = API.create(async url => {
+    calls.push(url);
+    return {ok:true,status:200,json:async()=>({status:1,product:{product_name_fr:"Crème hydratante",brands:"Marque test",quantity:"50 ml"}})};
+  },()=>1000,K);
+  const result = await api.lookup(code);
+  assert.equal(result.kind,"found");
+  assert.equal(result.product.name,"Marque test Crème hydratante 50 ml");
+  assert.equal(result.product.category,"Soins du corps");
+  assert.equal(result.product.source,"obf");
+  assert.equal(result.product.price,K.estimate(code,"Soins du corps"));
+  assert.equal(calls.length,1);
+  assert.equal(new URL(calls[0]).hostname,"world.openbeautyfacts.org");
+  assert.equal(new URL(calls[0]).pathname,"/api/v2/product/"+code+".json");
+  const map=new Map(),storage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
+  assert.equal(K.create(storage).put(result.product),true);
+  assert.deepEqual(K.create(storage).get(code),result.product);
+  assert.deepEqual(await api.lookup(code),result);
+  assert.equal(calls.length,1);
+});
+
+test("MAG falls through beauty and food misses/errors to general products", async () => {
+  const calls=[];
+  const api=API.create(async url=>{
+    const host=new URL(url).hostname;
+    calls.push(host);
+    if(host==="world.openbeautyfacts.org")return {status:503,ok:false};
+    if(host==="world.openfoodfacts.org")return {status:404,ok:false};
+    return {status:200,ok:true,json:async()=>({status:1,product:{product_name:"Thermomètre"}})};
+  },()=>1000,K);
+  const result=await api.lookup("4006381333931");
+  assert.equal(result.kind,"found");
+  assert.equal(result.product.source,"opf");
+  assert.equal(result.product.category,"Accessoires");
+  assert.deepEqual(calls,["world.openbeautyfacts.org","world.openfoodfacts.org","world.openproductsfacts.org"]);
+});
+
+test("MAG caches complete misses but retries incomplete searches", async () => {
+  let calls=0,broken=true;
+  const api=API.create(async url=>{
+    calls++;
+    if(broken && new URL(url).hostname==="world.openbeautyfacts.org")throw new Error("offline");
+    return {status:404,ok:false};
+  },()=>1000,K);
+  const code="4006381333931";
+  assert.equal((await api.lookup(code)).kind,"unavailable");
+  assert.equal(calls,3);
+  broken=false;
+  assert.equal((await api.lookup(code)).kind,"missing");
+  assert.equal(calls,6);
+  assert.equal((await api.lookup(code)).kind,"missing");
+  assert.equal(calls,6);
+});
+
+test("MAG sends CIP13 only to medicine API and categorizes beauty without food defaults", async () => {
+  const code="3400930000120", calls=[];
+  const api=API.create(async url=>{
+    calls.push(url);
+    return {ok:true,status:200,json:async()=>[{elementPharmaceutique:"Test",presentation:[{cip13:Number(code),libelle:"Boîte test"}]}]};
+  },()=>1000,K);
+  assert.equal((await api.lookup(code)).product.source,"bdpm");
+  assert.equal(calls.length,1);
+  assert.equal(new URL(calls[0]).hostname,"medicaments-api.giygas.dev");
+  assert.equal(new URL(calls[0]).searchParams.get("cip"),code);
+  assert.equal(API.category({product_name_fr:"Produit test"},"obf"),"Soins du corps");
+  assert.equal(API.category({product_name_fr:"Shampooing"},"obf"),"Hygiène");
+  assert.equal(API.category({product_name_fr:"Dentifrice"},"obf"),"Dentaire");
+});

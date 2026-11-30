@@ -1,15 +1,20 @@
 "use strict";
 const MagProductApi = (() => {
-  const endpoints=[["off","https://world.openfoodfacts.org"],["opf","https://world.openproductsfacts.org"]];
-  function category(p) {
+  const endpoints = [
+    ["obf", "https://world.openbeautyfacts.org"],
+    ["off", "https://world.openfoodfacts.org"],
+    ["opf", "https://world.openproductsfacts.org"],
+  ];
+  function category(p, source) {
     const s=[p.categories,p.product_name,p.product_name_fr,...(p.categories_tags||[])].filter(Boolean).join(" ").toLowerCase();
     if(/toothpaste|dentifrice|toothbrush|brosse à dents|dental|bucco/.test(s))return "Dentaire";
     if(/pansement|bandage|compresses|sérum physiologique|first aid/.test(s))return "Premiers soins";
     if(/baby|bébé|lingette/.test(s))return "Bébé";
-    if(/moisturi|hydratant|crème|cream|lip balm|baume à lèvres|sunscreen|solaire/.test(s))return "Soins du corps";
+    if(/moisturi|hydratant|crème|cream|lip balm|baume à lèvres|sunscreen|solaire|skin.care|skincare|soins? (?:de la peau|du visage|du corps)|lotion|sérum|serum|cosmeti|cosméti/.test(s))return "Soins du corps";
     if(/supplement|complément alimentaire|vitamin/.test(s))return "Compléments";
     if(/thermom[eè]tr|thermometer/.test(s))return "Accessoires";
-    if(/shampoo|soap|savon|hygien/.test(s))return "Hygiène";
+    if(/shampoo|shampo|soap|savon|hygien|hygièn|deodorant|déodorant|gel douche|shower gel/.test(s))return "Hygiène";
+    if(source==="obf")return "Soins du corps";
     if(/detergent|lessive|household|nettoyant/.test(s))return "Maison";
     if(/beverage|drink|juice|boisson|jus |water|eaux/.test(s))return "Boissons";
     if(/dairy|milk|cheese|yogurt|lait|fromage|yaourt/.test(s))return "Produits frais";
@@ -28,12 +33,12 @@ const MagProductApi = (() => {
     }
     return null;
   }
-  function create(fetcher=fetch, clock=()=>Date.now()) {
+  function create(fetcher=fetch, clock=()=>Date.now(), catalogue=MagCatalog) {
     const inFlight=new Map(), cache=new Map(), calls=[];
     async function request(code,source,base) {
       const now=clock();
       while(calls.length&&now-calls[0]>=60000)calls.shift();
-      // Conservative combined limit for both services.
+      // Conservative combined limit across external lookup services.
       if(calls.length>=12)return {kind:"limited"};
       calls.push(now);
       const ctrl=new AbortController(), timeout=setTimeout(()=>ctrl.abort(),4500);
@@ -50,9 +55,14 @@ const MagProductApi = (() => {
         if(data.status===0||!p)return {kind:"missing"};
         const name=String(p.product_name_fr||p.product_name||"").trim();
         if(!name)return {kind:"missing"};
-        const cat=source==="opf"&&category(p)==="Épicerie"?"Autre":category(p);
-        const full=[name,p.quantity].filter(Boolean).join(" ").slice(0,150);
-        return {kind:"found",product:{id:code,code,name:full,category:cat,price:MagCatalog.estimate(code,cat),source}};
+        const classified = category(p, source);
+        const cat = source === "opf" && classified === "Épicerie" ? "Autre" : classified;
+        const brand = source === "obf" ? String(p.brands || "").split(",")[0].trim() : "";
+        const prefix = brand && !name.toLocaleLowerCase("fr").includes(brand.toLocaleLowerCase("fr")) ? brand : "";
+        const quantity = String(p.quantity || "").trim();
+        const suffix = quantity && !name.toLocaleLowerCase("fr").includes(quantity.toLocaleLowerCase("fr")) ? quantity : "";
+        const full = [prefix, name, suffix].filter(Boolean).join(" ").slice(0, 150);
+        return {kind:"found",product:{id:code,code,name:full,category:cat,price:catalogue.estimate(code,cat),source}};
       } catch { return {kind:"unavailable"}; }
       finally {clearTimeout(timeout);}
     }
@@ -73,25 +83,36 @@ const MagProductApi = (() => {
         const sourceDate = modified && Number.isFinite(Date.parse(modified)) ?
           new Date(modified).toISOString().slice(0,10) :
           "consulté le " + new Date(now).toISOString().slice(0,10);
-        const product = medicineFromResponse(data,code,sourceDate);
+        const product = medicineFromResponse(data,code,sourceDate,catalogue);
         return product ? {kind:"found",product} : {kind:"missing"};
       } catch { return {kind:"unavailable"}; }
       finally { clearTimeout(timeout); }
     }
     async function run(code) {
-      if (MagCatalog.isMedicineCode(code)) {
+      if (catalogue.isMedicineCode(code)) {
         const result = await requestMedicine(code);
         if (result.kind === "found") cache.set(code,result);
         return result;
       }
-      let result=await request(code,...endpoints[0]);
-      if(result.kind==="missing")result=await request(code,...endpoints[1]);
-      if(result.kind==="found"||result.kind==="missing")cache.set(code,result);
-      return result;
+      let unavailable = false;
+      for (const endpoint of endpoints) {
+        const result = await request(code, ...endpoint);
+        if (result.kind === "found") {
+          cache.set(code, result);
+          return result;
+        }
+        if (result.kind === "limited") return result;
+        if (result.kind === "unavailable") unavailable = true;
+      }
+      // A failed provider is not evidence that the product is absent.
+      if (unavailable) return {kind:"unavailable"};
+      const missing = {kind:"missing"};
+      cache.set(code, missing);
+      return missing;
     }
     function lookup(raw) {
-      const code=MagCatalog.normalize(raw);
-      if(!MagCatalog.validCode(code))return Promise.resolve({kind:"missing"});
+      const code=catalogue.normalize(raw);
+      if(!catalogue.validCode(code))return Promise.resolve({kind:"missing"});
       if(cache.has(code))return Promise.resolve(cache.get(code));
       if(inFlight.has(code))return inFlight.get(code);
       const pending=run(code).finally(()=>inFlight.delete(code));

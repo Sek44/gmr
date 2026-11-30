@@ -33,7 +33,7 @@ const MagCatalog = (() => {
       categories.includes(p.category) && Number.isSafeInteger(p.price) &&
       p.price >= 0 && p.price <= 999999 &&
       (p.code === "" ? p.id.startsWith("local:") : validCode(p.code) && p.id === normalize(p.code)) &&
-      ["local", "off", "opf", "bdpm"].includes(p.source);
+      ["local", "obf", "off", "opf", "bdpm"].includes(p.source);
   }
   function create(storage) {
     let products = new Map(defaults.map(p => [p.id, { ...p }]));
