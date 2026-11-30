@@ -21,6 +21,7 @@ window.GmrCatalog = Object.freeze({
       id: "mag",
       saveRevision: 1,
       fullscreen: true,
+      camera: true,
       title: "Mon magasin",
       category: "Simulation",
       artwork: "./games/mag/assets/home-shop.svg",

@@ -53,12 +53,14 @@
           <button id="cancel-cart" class="mag-secondary" type="button">Annuler le ticket</button>
         </section>
         <section class="mag-panel mag-products" aria-labelledby="products-title">
-          <div class="mag-section-heading"><h2 id="products-title">Articles</h2><button id="camera" type="button" class="mag-camera-button">Caméra</button></div>
+          <div class="mag-section-heading"><h2 id="products-title">Articles</h2><button id="camera" type="button" class="mag-camera-button">Activer caméra</button></div>
           <div class="mag-preview">
-            <video id="video" muted autoplay playsinline aria-label="Aperçu de la caméra"></video>
+            <video id="video" muted autoplay playsinline webkit-playsinline aria-label="Aperçu de la caméra"></video>
+            <canvas id="camera-preview" hidden aria-label="Aperçu de la caméra"></canvas>
             <div class="mag-target" aria-hidden="true"><svg viewBox="0 0 140 62"><path d="M2 18V2h22m92 0h22v16M2 44v16h22m92 0h22V44" fill="none" stroke="#72f3b8" stroke-width="2"/><path d="M8 31h124" stroke="#ff8275" stroke-width="1.5"/></svg></div>
             <span id="scan-status" role="status">Active la caméra pour scanner.</span>
           </div>
+          <a id="camera-direct" class="mag-camera-direct" href="./" target="_top" hidden>Réessayer hors du plein écran</a>
           <form id="code-form" class="mag-inline-form">
             <input id="code" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Code-barres" aria-label="Code-barres">
             <button type="submit">Ajouter</button>

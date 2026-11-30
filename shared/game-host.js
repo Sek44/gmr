@@ -68,6 +68,8 @@
     navigating = false;
     host.hidden = false;
     frame.title = game.title;
+    // Delegate camera access only to games that explicitly need it (same origin).
+    frame.setAttribute("allow", game.camera ? "fullscreen; camera 'self'; autoplay 'self'" : "fullscreen");
     // requestFullscreen must be called synchronously inside the click event;
     // never await iframe loading or a new document before requesting it.
     let request;

@@ -12,7 +12,7 @@ Mon magasin est une simulation de caisse, en français, avec des prix fictifs en
 ## Catalogue et scanner
 
 - Le catalogue contient quelques articles sans code-barres (baguette, fruits, etc.). On peut chercher, créer et modifier des articles ; les noms, catégories et prix sont conservés localement.
-- Activer la caméra arrière avec le bouton Caméra. Le scanner accepte les formats EAN-13, EAN-8 et UPC-A ; UPC-E dépend du détecteur natif. Un code maintenu devant la caméra n'est ajouté qu'une fois ; retirer le produit pour le présenter à nouveau. Une saisie manuelle reste disponible.
+- Activer la caméra arrière avec le bouton Caméra. Le scanner accepte les formats EAN-13, EAN-8 et UPC-A ; UPC-E dépend du détecteur natif. Un code maintenu devant la caméra n'est ajouté qu'une fois ; retirer le produit pour le présenter à nouveau. Une saisie manuelle reste disponible. Le scanner affiche la progression de l’ouverture et les erreurs de permission ou de flux ; en cas d’échec dans l’hôte plein écran, un lien permet de réessayer sur la page autonome.
 - Les codes connus sont lus localement. Pour un code inconnu, MAG tente une identification via Open Food Facts puis, si le produit est absent, Open Products Facts. En cas d'absence ou d'erreur, une fiche manuelle est proposée. Les noms externes sont attribués aux sources ; les prix sont générés pour le jeu, modifiables et ne sont pas des prix réels.
 - Aucune image de caméra n'est transmise. Les codes inconnus sont envoyés aux fournisseurs de données.
 

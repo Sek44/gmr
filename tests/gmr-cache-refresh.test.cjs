@@ -45,7 +45,7 @@ test("refresh of a game URL makes its HTML and all JS/CSS entry assets fresh", (
   }
 });
 
-function runHost({ fullscreen = true } = {}) {
+function runHost({ fullscreen = true, camera = false } = {}) {
   const handlers = new Map();
   let iframe = null;
   let host = null;
@@ -57,7 +57,7 @@ function runHost({ fullscreen = true } = {}) {
     createElement(tag) {
       if (tag === "iframe") {
         iframe = {
-          setAttribute() {},
+          setAttribute(name, value) { this[name] = value; },
           removeAttribute() {},
           src: "",
         };
@@ -76,7 +76,7 @@ function runHost({ fullscreen = true } = {}) {
   };
   const win = {
     GmrCatalog: {
-      games: [{ id: "gcv", title: "Super Kart", fullscreen: true }],
+      games: [{ id: "gcv", title: "Super Kart", fullscreen: true, camera }],
     },
     location: {
       assign(value) { fallback = value; },
@@ -101,7 +101,7 @@ function runHost({ fullscreen = true } = {}) {
   };
   handlers.get("click")(event);
   assert.equal(event.defaultPrevented, true);
-  return { url: iframe?.src || fallback, host, fallback };
+  return { url: iframe?.src || fallback, host, fallback, iframe };
 }
 
 test("fullscreen host gives each game iframe a fresh URL without losing options", () => {
@@ -122,4 +122,9 @@ test("home and scores links refresh games even if they do not use fullscreen", (
   const scores = source("shared/scores-page.js");
   assert.match(home, /gameUrl\.searchParams\.set\("gmr-refresh", refreshKey\)/);
   assert.match(scores, /gameUrl\.searchParams\.set\("gmr-refresh", String\(Date\.now\(\)\)\)/);
+});
+
+test("fullscreen camera permission is delegated only to opt-in games", () => {
+  assert.equal(runHost().iframe.allow, "fullscreen");
+  assert.equal(runHost({ camera: true }).iframe.allow, "fullscreen; camera 'self'; autoplay 'self'");
 });

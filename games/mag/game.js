@@ -16,13 +16,21 @@
   function canScan() { return writable() && cameraWanted; }
   const scanner = MagScanner.create($("video"), {
     allowed: canScan,
+    preview: $("camera-preview"),
     onCode: code => { if(writable())lookup(code); },
-    onStatus: text => { $("scan-status").textContent = text; if (!scanner.active) { cameraWanted = false; cameraButton(); } },
+    onStatus: (text, phase) => {
+      $("scan-status").textContent = text;
+      $("camera-direct").hidden = phase !== "error" || window.parent === window;
+      if (phase === "error") { cameraWanted = false; cameraButton(); }
+    },
   });
-  function cameraButton() { $("camera").textContent = cameraWanted ? "Arrêter" : "Caméra"; }
+  function cameraButton() { $("camera").textContent = cameraWanted ? "Arrêter" : "Activer caméra"; }
   function syncCamera() {
     if (canScan()) scanner.start();
-    else scanner.stop();
+    else {
+      scanner.stop();
+      if (cameraWanted) $("scan-status").textContent = busy ? "Recherche de l’article…" : "Scanner en pause.";
+    }
     cameraButton();
   }
   function unlockAudio() {
@@ -195,9 +203,11 @@
   $("camera").onclick=()=>{
     if(!writable())return;
     unlockAudio();cameraWanted=!cameraWanted;
-    if(!cameraWanted)$("scan-status").textContent="Caméra arrêtée.";
+    if(!cameraWanted){$("scan-status").textContent="Caméra arrêtée.";$("camera-direct").hidden=true;}
     syncCamera();
   };
+  $("camera-direct").onclick = () => { persist(); scanner.stop(); };
+  $("video").onclick = () => { if (!cameraWanted && writable()) $("camera").click(); };
   function setPaused(value) {
     paused=value;epoch++;busy=false;$("paused").hidden=!paused;
     $("dashboard").inert=paused;

@@ -6,7 +6,7 @@ GMR est un monorepo de petits jeux jouables directement dans le navigateur, publ
 
 ## Points d'entrée
 
-- `index.html` charge la page d'accueil ; `games/catalog.js` contient la liste explicite des jeux publiés, avec leur identifiant, leur illustration SVG `artwork` facultative, leur catégorie, leur `saveRevision` éventuelle et l'option `fullscreen` pour ouvrir le jeu dans un hôte plein écran.
+- `index.html` charge la page d'accueil ; `games/catalog.js` contient la liste explicite des jeux publiés, avec leur identifiant, leur illustration SVG `artwork` facultative, leur catégorie, leur `saveRevision` éventuelle et l'option `fullscreen` pour ouvrir le jeu dans un hôte plein écran. L’option `camera` délègue explicitement l’accès caméra et autoplay à l’iframe même origine, sans autoriser le microphone.
 - `scores.html` affiche les résultats et records à partir des services communs.
 - `games/<id>/index.html` est la page autonome d'un jeu ; les ressources partagées sont référencées par des chemins relatifs pour fonctionner sous GitHub Pages.
 - `games/_template/` fournit une base pour créer un jeu sans l'inscrire automatiquement au catalogue.
