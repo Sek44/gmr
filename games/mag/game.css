@@ -119,8 +119,6 @@
 .mag button.mag-pay, .mag button.mag-next { background: #078847; color: white; font-size: 17px; min-height: 44px; }
 .mag-message { font-size: 11px; color: #316d49; min-height: 13px; overflow-wrap: anywhere; }
 .mag .gmr-play-status { position: absolute; top: auto; bottom: 3px; left: 8px; right: auto; font-size: 10px; pointer-events: none; }
-.mag-paused { position: absolute; inset: 0; z-index: 5; background: #123c2ace; display: grid; place-items: center; }
-.mag-paused > div { background: #246742; padding: 28px; border-radius: 10px; display: grid; gap: 16px; text-align: center; }
 .mag-dialog {
   box-sizing: border-box; border: 0; border-radius: 12px; background: #f6fbf7;
   color: #204d35; width: min(420px,94vw); max-height: 92dvh;
@@ -208,7 +206,8 @@
 .mag-manager-table td:nth-child(2) { font-variant-numeric: tabular-nums; }
 .mag-manager-price { white-space: nowrap; text-align: right; font-weight: 700; }
 .mag-manager-action { text-align: right; }
-.mag-manager-action button { min-height: 34px; font-size: 12px; }
+.mag-manager-action button { min-height: 34px; font-size: 12px; margin: 2px; }
+.mag .mag-delete-product { background: #fae9e9; color: #962e2e; border: 1px solid #e6bcbc; }
 .mag-manager-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 #manager-empty { text-align: center; color: #567564; }
 @media (orientation: portrait) {

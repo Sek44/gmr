@@ -280,3 +280,31 @@ test("MAG catalogue manager lists and filters defaults, registered products and 
   assert.equal(restored.list({origin:"registered",category:"Dentaire"}).length,0);
   assert.equal(restored.get(preset.id).price,1500);
 });
+
+test("MAG deletion persists for registered and predefined products, without changing cart snapshots",()=>{
+  const map=new Map(),storage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
+  const cat=K.create(storage);
+  const preset=cat.get("3282770053029");
+  const custom={id:"12345678",code:"12345678",name:"Test",category:"Autre",price:250,source:"local"};
+  cat.put(custom);
+  const basket=C.create();C.add(basket,preset);C.add(basket,custom);
+  assert.equal(cat.remove(preset.id),true);
+  assert.equal(cat.remove(custom.id),true);
+  assert.equal(cat.get(preset.id),null);
+  const restored=K.create(storage);
+  assert.equal(restored.get(preset.id),null);
+  assert.equal(restored.get("3401528546631"),null);
+  assert.equal(restored.get(custom.id),null);
+  assert.equal(restored.search("Dexyane").some(p=>p.id===preset.id),false);
+  assert.equal(C.total(basket),preset.price+custom.price);
+  assert.equal(restored.put({...preset,price:200}),true);
+  assert.equal(K.create(storage).get(preset.id).price,200);
+  assert.equal(K.create(storage).get("3401528546631").price,200);
+});
+test("MAG deletion rolls back when local storage cannot save",()=>{
+  const cat=K.create({getItem:()=>null,setItem(){throw Error("Storage full");}});
+  const p=cat.get("local:pain")||cat.get("local:pansements");
+  assert.equal(cat.remove(p.id),false);
+  assert.deepEqual(cat.get(p.id),p);
+  assert.equal(cat.remove("not-present"),false);
+});

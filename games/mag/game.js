@@ -4,7 +4,7 @@
   const C = MagCheckout, K = MagCatalog;
   const catalogue = K.create({ getItem: key => localStorage.getItem(key), setItem: (key,value) => localStorage.setItem(key,value) });
   const api = MagProductApi.create();
-  let state = C.create(), receipt = null, paused = false, busy = false;
+  let state = C.create(), receipt = null, busy = false;
   let managerOpen = false;
   let cameraWanted = false, dialogOpen = false, confirmation = false, editProduct = null, addAfterSave = false;
   let playTime = null, audio = null, epoch = 0;
@@ -12,7 +12,7 @@
     snapshot: () => ({ saveRevision: 1, cart: state }),
     restore: saved => { if (saved?.saveRevision === 1) state = C.restore(saved.cart); },
   });
-  function allowed() { return Boolean(playTime?.canPlay()) && !document.hidden && !paused; }
+  function allowed() { return Boolean(playTime?.canPlay()) && !document.hidden; }
   function writable() { return allowed() && !managerOpen && !receipt && !busy && !dialogOpen && !confirmation; }
   function canScan() { return writable() && !managerOpen && cameraWanted; }
   const scanner = MagScanner.create($("video"), {
@@ -173,14 +173,36 @@
       });
       const action=el("td","mag-manager-action");
       const edit=button("Modifier","",()=>openProduct({product:p}),"Modifier "+p.name);
-      edit.disabled=!allowed()||dialogOpen;
-      action.append(edit);tr.append(action);parent.append(tr);
+      const remove=button("Supprimer","mag-delete-product",()=>deleteProduct(p),"Supprimer "+p.name);
+      edit.disabled=remove.disabled=!allowed()||dialogOpen||confirmation;
+      action.append(edit,remove);tr.append(action);parent.append(tr);
     }
     $("manager-empty").hidden=rows.length!==0;
-    $("manager-add").disabled=!allowed()||dialogOpen;
+    $("manager-add").disabled=!allowed()||dialogOpen||confirmation;
+    $("manager-back").disabled=confirmation;
+  }
+  async function deleteProduct(p) {
+    if (!managerOpen || !allowed() || dialogOpen || confirmation) return;
+    confirmation=true;
+    syncCamera();render();
+    try {
+      const yes=await AppConfirm.ask({
+        title:"Supprimer ce produit ?",
+        message:"« "+p.name+" » sera retiré du catalogue local. Les articles déjà présents dans le panier seront conservés.",
+        confirmText:"Supprimer",
+        cancelText:"Annuler",
+      });
+      if (yes && managerOpen && allowed()) {
+        const saved=catalogue.remove(p.id);
+        $("manager-status").textContent=saved?"Produit supprimé.":"Suppression impossible : catalogue non sauvegardé.";
+      }
+    } finally {
+      confirmation=false;
+      render();syncCamera();
+    }
   }
   function showManager(value) {
-    if (value && (!allowed() || busy || dialogOpen || confirmation)) return;
+    if (confirmation || dialogOpen || (value && (!allowed() || busy))) return;
     managerOpen=value;
     $("dashboard").hidden=value;
     $("catalogue-manager").hidden=!value;
@@ -259,7 +281,7 @@
   $("new-product").onclick=()=>openProduct({});
   for(const category of K.categories){const option=el("option","",category);option.value=category;$("product-category").append(option);}
   function openProduct({product=null,code="",add=false,message=""}) {
-    if(!allowed()||(!managerOpen&&receipt)||dialogOpen)return;
+    if(!allowed()||(!managerOpen&&receipt)||dialogOpen||confirmation)return;
     editProduct=product;addAfterSave=add;dialogOpen=true;syncCamera();
     $("dialog-title").textContent=product?"Modifier le produit":"Nouveau produit";
     $("dialog-message").textContent=message;
@@ -311,22 +333,6 @@
   };
   $("camera-direct").onclick = () => { persist(); scanner.stop(); };
   $("video").onclick = () => { if (!cameraWanted && writable()) $("camera").click(); };
-  function setPaused(value) {
-    paused=value;epoch++;busy=false;$("paused").hidden=!paused;
-    $("dashboard").inert=paused;
-    $("catalogue-manager").inert=paused;
-    if(paused){persist();$("scan-status").textContent="Caméra en pause.";}
-    render();syncCamera();
-  }
-  $("pause").onclick=()=>setPaused(!paused);
-  $("resume").onclick=()=>setPaused(false);
-  $("fullscreen").onclick=async()=>{
-    try{
-      if(document.fullscreenElement)await document.exitFullscreen();
-      else if(window.parent!==window&&window.parent.document.fullscreenElement)await window.parent.document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
-    }catch{status("Plein écran indisponible.");}
-  };
   $("home").onclick=e=>{
     try{if(window.parent!==window&&window.parent.GmrGameHost){e.preventDefault();persist();scanner.stop();window.parent.GmrGameHost.navigate("home");}}catch{/* Standalone navigation. */}
   };
@@ -336,7 +342,7 @@
     else{render();syncCamera();}
   });
   window.addEventListener("pagehide",()=>{epoch++;scanner.stop();});
-  playTime=GmrPlayTime.mountGame({host:$("mag"),isPlaying:()=>!paused,onBlocked:()=>{
+  playTime=GmrPlayTime.mountGame({host:$("mag"),isPlaying:()=>true,onBlocked:()=>{
     epoch++;busy=false;cameraWanted=false;scanner.stop();persist();
     if($("product-dialog").open)$("product-dialog").close();
     $("scan-status").textContent="Temps de jeu terminé.";render();

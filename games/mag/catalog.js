@@ -55,29 +55,52 @@ const MagCatalog = (() => {
   function create(storage) {
     let products = new Map([...defaults, ...referenceProducts].map(p => [p.id, { ...p }]));
     const presets = new Map([...defaults, ...referenceProducts].map(p => [p.id, p]));
+    const removedPresets = new Set();
     let error = false;
     try {
       const data = JSON.parse(storage.getItem(key) || "null");
       if (data?.version === 1 && Array.isArray(data.products)) {
+        // Optional field keeps v1 saves compatible and prevents deleted presets
+        // from reappearing on the next launch.
+        if (Array.isArray(data.removedPresets)) {
+          for (const id of data.removedPresets) {
+            if (typeof id !== "string") continue;
+            removedPresets.add(id);
+            products.delete(id);
+          }
+        }
         for (const p of data.products) {
           if (!validProduct(p)) continue;
           // Remove only untouched former grocery shortcuts; preserve edited
           // shortcuts, scanned products, custom articles and saved prices.
           const legacy = legacyDefaults.find(item => item.id === p.id);
           if (legacy && ["id", "code", "name", "category", "price", "source"].every(k => p[k] === legacy[k])) continue;
-          products.set(p.id, p);
+          if (!removedPresets.has(p.id)) products.set(p.id, p);
         }
       } else if (data !== null) error = true;
     } catch { error = true; }
     function save() {
       if (error) return false;
-      try { storage.setItem(key, JSON.stringify({ version: 1, products: [...products.values()] })); return true; }
+      try { storage.setItem(key, JSON.stringify({ version: 1, products: [...products.values()], removedPresets: [...removedPresets] })); return true; }
       catch { return false; }
     }
     function put(p) {
       if (!validProduct(p)) throw new Error("Article invalide");
       products.set(p.id, { ...p });
+      removedPresets.delete(p.id);
       return save();
+    }
+    function remove(id) {
+      const previous = products.get(id);
+      if (!previous || error) return false;
+      const wasRemoved = removedPresets.has(id);
+      products.delete(id);
+      if (presets.has(id)) removedPresets.add(id);
+      if (save()) return true;
+      // Do not report a successful deletion if storage failed.
+      products.set(id, previous);
+      if (!wasRemoved) removedPresets.delete(id);
+      return false;
     }
     function get(code) {
       const normalized = normalize(code);
@@ -96,7 +119,7 @@ const MagCatalog = (() => {
         (!origin || (origin === "registered" ? isRegistered(p) : !isRegistered(p))))
         .sort((a,b) => a.name.localeCompare(b.name,"fr") || a.id.localeCompare(b.id));
     }
-    return { get, search, list, isRegistered, put, save, defaults: defaults.map(p => p.id), get storageError() { return error; } };
+    return { get, search, list, isRegistered, put, remove, save, defaults: defaults.map(p => p.id), get storageError() { return error; } };
   }
   function estimate(code, category) {
     const ranges = { "Épicerie": [120, 550], "Fruits et légumes": [50, 200], "Boulangerie": [90, 350],

@@ -50,3 +50,24 @@ test("MAG catalogue manager uses the same product editor and preserves the check
   assert.match(js,/\$\("manager-add"\)\.onclick=\(\)=>openProduct\(\{\}\)/);
   assert.match(js,/function canScan\(\).*?!managerOpen/);
 });
+
+test("MAG has no manual pause or fullscreen controls",()=>{
+  assert.doesNotMatch(html,/id="(?:pause|resume|paused|fullscreen)"/);
+  assert.doesNotMatch(js,/setPaused|requestFullscreen|exitFullscreen/);
+  assert.match(js,/isPlaying:\(\)=>true/);
+});
+test("MAG product deletion requires confirmation and leaves the basket alone", async()=>{
+  const body=js.match(/async function deleteProduct\(p\) \{([\s\S]*?)\n  \}/)[1];
+  const run=new Function("managerOpen","allowed","dialogOpen","confirmation","syncCamera","render","AppConfirm","catalogue","$","p","return (async()=>{"+body+"})();");
+  const record={id:"test",name:"Crème"};
+  const status={textContent:""};
+  for(const yes of [false,true]){
+    const calls=[];
+    await run(true,()=>true,false,false,()=>{},()=>{},
+      {ask:async opts=>{assert.equal(opts.title,"Supprimer ce produit ?");assert.ok(opts.message.includes(record.name));return yes;}},
+      {remove:id=>{calls.push(id);return true;}},()=>status,record);
+    assert.deepEqual(calls,yes?["test"]:[]);
+  }
+  assert.equal(status.textContent,"Produit supprimé.");
+  assert.doesNotMatch(body,/state\.lines|C\.change|C\.create/);
+});
