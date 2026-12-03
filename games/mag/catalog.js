@@ -1,6 +1,10 @@
 "use strict";
 const MagCatalog = (() => {
   const key = "gmr:v1:mag:catalog";
+  const recordPrefix = key + ":product:";
+  function isStorageKey(changedKey) {
+    return changedKey === null || changedKey === key || changedKey.startsWith(recordPrefix);
+  }
   const categories = ["Médicaments", "Premiers soins", "Hygiène", "Soins du corps", "Dentaire", "Bébé", "Accessoires", "Compléments", "Autre",
     "Épicerie", "Fruits et légumes", "Boulangerie", "Boissons", "Produits frais", "Maison"];
   const legacyDefaults = [
@@ -53,54 +57,65 @@ const MagCatalog = (() => {
       ["local", "obf", "off", "opf", "bdpm"].includes(p.source);
   }
   function create(storage) {
-    let products = new Map([...defaults, ...referenceProducts].map(p => [p.id, { ...p }]));
     const presets = new Map([...defaults, ...referenceProducts].map(p => [p.id, p]));
-    const removedPresets = new Set();
+    const withPresets = () => new Map([...presets].map(([id, p]) => [id, { ...p }]));
+    let products = withPresets();
     let error = false;
-    try {
-      const data = JSON.parse(storage.getItem(key) || "null");
-      if (data?.version === 1 && Array.isArray(data.products)) {
-        // Optional field keeps v1 saves compatible and prevents deleted presets
-        // from reappearing on the next launch.
-        if (Array.isArray(data.removedPresets)) {
-          for (const id of data.removedPresets) {
-            if (typeof id !== "string") continue;
-            removedPresets.add(id);
-            products.delete(id);
+
+    function refresh() {
+      const next = withPresets();
+      try {
+        // Keep the old v1 snapshot as a read-only baseline; no migration writes.
+        const data = JSON.parse(storage.getItem(key) || "null");
+        if (data !== null) {
+          if (data.version !== 1 || !Array.isArray(data.products)) {
+            throw new Error("Catalogue illisible");
+          }
+          const removed = new Set(Array.isArray(data.removedPresets) ? data.removedPresets : []);
+          for (const id of removed) next.delete(id);
+          for (const p of data.products) {
+            if (!validProduct(p) || removed.has(p.id)) continue;
+            // Keep edited grocery shortcuts, but not obsolete untouched defaults.
+            const legacy = legacyDefaults.find(item => item.id === p.id);
+            if (legacy && ["id", "code", "name", "category", "price", "source"].every(k => p[k] === legacy[k])) continue;
+            next.set(p.id, p);
           }
         }
-        for (const p of data.products) {
-          if (!validProduct(p)) continue;
-          // Remove only untouched former grocery shortcuts; preserve edited
-          // shortcuts, scanned products, custom articles and saved prices.
-          const legacy = legacyDefaults.find(item => item.id === p.id);
-          if (legacy && ["id", "code", "name", "category", "price", "source"].every(k => p[k] === legacy[k])) continue;
-          if (!removedPresets.has(p.id)) products.set(p.id, p);
+        for (let i = 0, count = storage.length; i < count; i++) {
+          const entryKey = storage.key(i);
+          if (!entryKey?.startsWith(recordPrefix)) continue;
+          const raw = storage.getItem(entryKey);
+          if (raw === null) continue;
+          const id = entryKey.slice(recordPrefix.length);
+          let value;
+          try { value = JSON.parse(raw); }
+          catch { continue; } // Ignore a malformed individual record.
+          if (value === null) next.delete(id);
+          else if (validProduct(value) && value.id === id) next.set(id, value);
         }
-      } else if (data !== null) error = true;
-    } catch { error = true; }
-    function save() {
+        products = next;
+        error = false;
+      } catch {
+        error = true;
+      }
+    }
+    refresh();
+
+    function writeRecord(id, value) {
       if (error) return false;
-      try { storage.setItem(key, JSON.stringify({ version: 1, products: [...products.values()], removedPresets: [...removedPresets] })); return true; }
+      // One atomic write per product. A stale tab cannot replace other records.
+      try { storage.setItem(recordPrefix + id, JSON.stringify(value)); return true; }
       catch { return false; }
     }
     function put(p) {
       if (!validProduct(p)) throw new Error("Article invalide");
       products.set(p.id, { ...p });
-      removedPresets.delete(p.id);
-      return save();
+      return writeRecord(p.id, p);
     }
     function remove(id) {
-      const previous = products.get(id);
-      if (!previous || error) return false;
-      const wasRemoved = removedPresets.has(id);
+      if (!products.has(id) || !writeRecord(id, null)) return false;
       products.delete(id);
-      if (presets.has(id)) removedPresets.add(id);
-      if (save()) return true;
-      // Do not report a successful deletion if storage failed.
-      products.set(id, previous);
-      if (!wasRemoved) removedPresets.delete(id);
-      return false;
+      return true;
     }
     function get(code) {
       const normalized = normalize(code);
@@ -119,7 +134,7 @@ const MagCatalog = (() => {
         (!origin || (origin === "registered" ? isRegistered(p) : !isRegistered(p))))
         .sort((a,b) => a.name.localeCompare(b.name,"fr") || a.id.localeCompare(b.id));
     }
-    return { get, search, list, isRegistered, put, remove, save, defaults: defaults.map(p => p.id), get storageError() { return error; } };
+    return { get, search, list, isRegistered, put, remove, refresh, defaults: defaults.map(p => p.id), get storageError() { return error; } };
   }
   function estimate(code, category) {
     const ranges = { "Épicerie": [120, 550], "Fruits et légumes": [50, 200], "Boulangerie": [90, 350],
@@ -128,6 +143,6 @@ const MagCatalog = (() => {
     let hash = 0; for (const ch of String(code)) hash = (Math.imul(hash, 31) + ch.charCodeAt(0)) >>> 0;
     return min + 5 * (hash % (1 + Math.floor((max - min) / 5)));
   }
-  return { key, categories, normalize, isMedicineCode, validCode, searchProductUrl, validProduct, create, estimate };
+  return { key, isStorageKey, categories, normalize, isMedicineCode, validCode, searchProductUrl, validProduct, create, estimate };
 })();
 if (typeof module !== "undefined") module.exports = MagCatalog;

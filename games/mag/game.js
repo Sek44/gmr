@@ -2,7 +2,12 @@
 (() => {
   const $ = id => document.getElementById(id);
   const C = MagCheckout, K = MagCatalog;
-  const catalogue = K.create({ getItem: key => localStorage.getItem(key), setItem: (key,value) => localStorage.setItem(key,value) });
+  const catalogue = K.create({
+    get length() { return localStorage.length; },
+    key: index => localStorage.key(index),
+    getItem: key => localStorage.getItem(key),
+    setItem: (key, value) => localStorage.setItem(key, value),
+  });
   const api = MagProductApi.create();
   let state = C.create(), receipt = null, busy = false;
   let managerOpen = false;
@@ -350,5 +355,8 @@
   // mountGame's initial callback runs before the assignment above; render again.
   render();if(catalogue.storageError)status("Catalogue local illisible : données existantes conservées.");
   window.addEventListener("focus",()=>{render();syncCamera();});
-  window.addEventListener("storage",()=>{render();syncCamera();});
+  window.addEventListener("storage", event => {
+    if (K.isStorageKey(event.key) && event.storageArea === localStorage) catalogue.refresh();
+    render();syncCamera();
+  });
 })();

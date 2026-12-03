@@ -6,6 +6,16 @@ const K = require("../games/mag/catalog.js");
 const B = require("../games/mag/barcode.js");
 const API = require("../games/mag/product-api.js");
 
+function memoryStorage() {
+  const values = new Map();
+  return {
+    get length() { return values.size; },
+    key: index => [...values.keys()][index] ?? null,
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+}
+
 test("MAG produces an inclusive VAT receipt and settles a nonempty cart only once", () => {
   const s = C.create(), p = {id:"x",name:"Article",price:199};
   assert.equal(C.settle(s), null);
@@ -38,7 +48,7 @@ test("MAG restores legacy baskets without cash and snapshots receipt lines", () 
 });
 
 test("MAG catalogue restores articles and normalizes UPC without losing other leading zeroes", () => {
-  const map=new Map(),storage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
+  const storage = memoryStorage();
   const cat=K.create(storage);
   assert.equal(K.normalize("0012345678901"),"012345678901");
   assert.equal(K.normalize("00123456"),"00123456");
@@ -140,7 +150,7 @@ test("MAG looks up beauty products first and preserves them in the local catalog
   assert.equal(calls.length,1);
   assert.equal(new URL(calls[0]).hostname,"world.openbeautyfacts.org");
   assert.equal(new URL(calls[0]).pathname,"/api/v2/product/"+code+".json");
-  const map=new Map(),storage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
+  const storage = memoryStorage();
   assert.equal(K.create(storage).put(result.product),true);
   assert.deepEqual(K.create(storage).get(code),result.product);
   assert.deepEqual(await api.lookup(code),result);
@@ -207,7 +217,7 @@ test("MAG recognizes the verified Dexyane EAN and ACL without a network request"
 });
 
 test("MAG preserves user-edited reference product price", () => {
-  const map=new Map(),storage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
+  const storage = memoryStorage();
   const cat=K.create(storage);
   const p=cat.get("3282770053029");
   cat.put({...p,price:999});
@@ -267,7 +277,7 @@ test("MAG identifies SVR Sun Secure after-sun offline by current and former code
 });
 
 test("MAG catalogue manager lists and filters defaults, registered products and edited presets",()=>{
-  const map=new Map(),storage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
+  const storage = memoryStorage();
   const cat=K.create(storage);
   assert.equal(cat.list({origin:"registered"}).length,0);
   const preset=cat.get("3282770142280");
@@ -282,7 +292,7 @@ test("MAG catalogue manager lists and filters defaults, registered products and 
 });
 
 test("MAG deletion persists for registered and predefined products, without changing cart snapshots",()=>{
-  const map=new Map(),storage={getItem:k=>map.get(k)||null,setItem:(k,v)=>map.set(k,v)};
+  const storage = memoryStorage();
   const cat=K.create(storage);
   const preset=cat.get("3282770053029");
   const custom={id:"12345678",code:"12345678",name:"Test",category:"Autre",price:250,source:"local"};
@@ -307,4 +317,56 @@ test("MAG deletion rolls back when local storage cannot save",()=>{
   assert.equal(cat.remove(p.id),false);
   assert.deepEqual(cat.get(p.id),p);
   assert.equal(cat.remove("not-present"),false);
+});
+
+test("MAG tabs cannot erase other products' changes with stale catalogues", () => {
+  const storage = memoryStorage();
+  const a = K.create(storage);
+  const b = K.create(storage);
+  const removed = a.get("3282770053029");
+  const edited = { ...b.get("3282770142280"), price: 2500 };
+  const first = { id: "local:first", code: "", name: "Premier", category: "Autre", price: 100, source: "local" };
+  const second = { ...first, id: "local:second", name: "Deuxième" };
+
+  assert.equal(a.remove(removed.id), true);
+  assert.equal(a.put(first), true);
+  assert.equal(b.put(edited), true); // B has not processed A's storage events.
+  assert.equal(b.put(second), true);
+
+  const reopened = K.create(storage);
+  assert.equal(reopened.get(removed.id), null);
+  assert.equal(reopened.get("3401528546631"), null);
+  assert.deepEqual(reopened.get(first.id), first);
+  assert.deepEqual(reopened.get(second.id), second);
+  assert.deepEqual(reopened.get(edited.id), edited);
+
+  b.refresh();
+  assert.equal(b.get(removed.id), null);
+  assert.deepEqual(b.get(first.id), first);
+  a.refresh();
+  assert.deepEqual(a.get(second.id), second);
+  assert.deepEqual(a.get(edited.id), edited);
+});
+
+test("MAG per-product changes retain legacy prices, custom products and deletions", () => {
+  const storage = memoryStorage();
+  const initial = K.create(storage);
+  const removed = initial.get("3282770053029");
+  const priceEdited = { ...initial.get("3282770142280"), price: 345 };
+  const custom = { id: "local:existing", code: "", name: "Ancien produit", category: "Autre", price: 123, source: "local" };
+  const snapshot = JSON.stringify({ version: 1, products: [priceEdited, custom], removedPresets: [removed.id] });
+  storage.setItem(K.key, snapshot);
+
+  const a = K.create(storage);
+  assert.equal(a.get(removed.id), null);
+  assert.deepEqual(a.get(priceEdited.id), priceEdited);
+  assert.deepEqual(a.get(custom.id), custom);
+  assert.equal(a.remove(custom.id), true);
+  assert.equal(a.put(removed), true);
+
+  const reopened = K.create(storage);
+  assert.deepEqual(reopened.get(removed.id), removed);
+  assert.deepEqual(reopened.get(priceEdited.id), priceEdited);
+  assert.equal(reopened.get(custom.id), null);
+  assert.equal(storage.getItem(K.key), snapshot);
 });
